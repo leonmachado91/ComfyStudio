@@ -87,6 +87,7 @@ Supported `expected_type` values: `STRING`, `INT`, `FLOAT`, `BOOLEAN`, `COMBO`, 
 - `lora_target`: `{ mode: "model_only" | "model_and_clip", backend?: "native" | "leon_gallery", model_source_node, model_source_output, model_consumers, clip_source_node?, clip_source_output?, clip_consumers?, base_model_hint? }`.
 - `speed_profiles`: preset step/LoRA/node override combinations; missing LoRAs mark only that profile unavailable without breaking the app.
 - `aspect_lock`: `{ param, requires_media_ref?, node, field, value }`.
+- `keyframe_role_target`: `{ node, field, first_value?, last_value? }` — switches the workflow's keyframe role field to `last_value` (default `"last"`) when only `last_frame` is supplied.
 - `mask_target`: `{ mode: "latent_inpaint" | "h3_av_inpaint", image_source, vae_source?, latent_consumer?, latent_consumers?, latent_source?, decoded_source?, composite_consumers?, width_source?, height_source?, disable_when_masked? }`.
 - `model_assets`: `[{ node, field }]` checked against `/object_info` combo options.
 - `ui_entry`, `server_entry`, `layout` (`"default" | "workspace" | "bespoke"`), `ext_config`.

@@ -277,6 +277,24 @@ export function validateAppAgainstGraphAndComfy(
       }
     }
 
+    if (manifest.keyframe_role_target) {
+      const kt = manifest.keyframe_role_target;
+      const node = graph[kt.node];
+      if (!node) {
+        diagnostics.push({
+          level: "error",
+          code: "keyframe_role_node_missing",
+          message: `keyframe_role_target referencia nó inexistente '${kt.node}'.`,
+        });
+      } else if (!Object.prototype.hasOwnProperty.call(node.inputs, kt.field)) {
+        diagnostics.push({
+          level: "error",
+          code: "keyframe_role_field_missing",
+          message: `keyframe_role_target referencia campo inexistente '${kt.node}.${kt.field}'.`,
+        });
+      }
+    }
+
   if (manifest.speed_profiles && manifest.speed_profiles.length > 0) {
     const seenIds = new Set<string>();
     const loraOpts = objectInfo

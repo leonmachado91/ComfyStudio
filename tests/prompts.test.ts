@@ -475,6 +475,12 @@ describe("Prompt library, mention adaptation, app overrides & upload deletion", 
         }
         assert.equal(capturedGraphs[0]["2"].inputs.text, "USER_IDEA\n\nSECOND_BLOCK\n\nFIRST_BLOCK");
         assert.equal(capturedGraphs[1]["2"].inputs.text, "USER_IDEA\n\nSECOND_BLOCK\n\nFIRST_BLOCK");
+        while (
+          Date.now() < deadline &&
+          rStore.listJobs(10).some((j) => j.status === "queued" || j.status === "running")
+        ) {
+          await new Promise((r) => setTimeout(r, 25));
+        }
       } finally {
         runner.stop();
         rStore.close();

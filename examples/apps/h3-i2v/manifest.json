@@ -36,6 +36,12 @@
     ],
     "base_model_hint": "minimax"
   },
+  "keyframe_role_target": {
+    "node": "2698",
+    "field": "keyframe_role",
+    "first_value": "first",
+    "last_value": "last"
+  },
   "modules": [
     {
       "id": "prompt",

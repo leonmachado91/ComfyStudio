@@ -3,42 +3,47 @@ import {
   ChevronUp,
   Clock,
   Copy,
-  Dices,
   Eraser,
-  Film,
   Hexagon,
-  ImagePlus,
   Layers,
   Link2,
   Loader2,
   Maximize2,
-  Minimize2,
   Monitor,
-  Plus,
   RotateCcw,
   RotateCw,
   Scaling,
   SlidersHorizontal,
   Sparkles,
   Square,
-  Volume2,
-  X,
   Zap,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ExtensionErrorBoundary } from "../extensions/ExtensionErrorBoundary";
 import type { ExtensionComposerProps, ExtensionInspectorProps } from "../extensions/sdk";
-import type { JobRecord, LoraItem, LoraSelection, MediaRef, OutputArtifact, SelectOption, StudioApp } from "../types";
+import type {
+  GenerationRecipe,
+  JobRecord,
+  LoraItem,
+  LoraSelection,
+  MediaRef,
+  OutputArtifact,
+  PromptPreset,
+  SelectOption,
+  StudioApp,
+} from "../types";
 import { AspectIcon } from "./AspectIcon";
+import { ComposerLoraPopover } from "./composer/ComposerLoraPopover";
+import { ComposerParamsPopover } from "./composer/ComposerParamsPopover";
+import { ComposerPromptModal } from "./composer/ComposerPromptModal";
+import { ComposerKeyframeSlot, ComposerRefsStrip } from "./composer/ComposerRefsStrip";
 import { MediaSourcePicker } from "./MediaSourcePicker";
 import { buildMentionOptions, PromptEditor } from "./PromptEditor";
 import { PromptPresetsPill } from "./PromptPresetsPill";
 import { RangeSlider } from "./RangeSlider";
 import { RecipePill } from "./RecipePill";
 import { RefLightbox } from "./RefLightbox";
-import { VideoThumb } from "./VideoThumb";
-import type { GenerationRecipe, PromptPreset } from "../types";
 
 interface ComposerProps {
   app: StudioApp;
@@ -234,9 +239,7 @@ export function Composer({
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node | null;
       if (!target) return;
-      if (activeAnchorRef.current?.contains(target)) {
-        return;
-      }
+      if (activeAnchorRef.current?.contains(target)) return;
       setPopover(null);
     };
     window.addEventListener("keydown", onKey);
@@ -268,8 +271,7 @@ export function Composer({
       ? mediaRefsModule.options.accept
       : "image/*"
     : "image/*";
-  const acceptsVideoOrAudio =
-    mediaAccept.includes("video/") || mediaAccept.includes("audio/");
+  const acceptsVideoOrAudio = mediaAccept.includes("video/") || mediaAccept.includes("audio/");
   const isSupportedRefFile = (file: File) => {
     if (file.type.startsWith("image/")) return true;
     if (mediaAccept.includes("video/") && file.type.startsWith("video/")) return true;
@@ -361,7 +363,6 @@ export function Composer({
     return OUTPAINT_ASPECT_OPTIONS.find((opt) => Math.abs(opt.ratio - r) < 0.035) ?? null;
   }, [isOutpaintApp, outpaintControls]);
 
-  // Reset the uniform expand slider when the source image changes or pads are zeroed
   useEffect(() => {
     if (!outpaintControls) {
       setExpandPct(0);
@@ -381,26 +382,13 @@ export function Composer({
   }, [outpaintControls?.sourceWidth, outpaintControls?.sourceHeight, outpaintControls?.padLeft, outpaintControls?.padRight, outpaintControls?.padTop, outpaintControls?.padBottom]);
 
   const generalSelects = app.params.filter(
-    (p) =>
-      p.type === "select" &&
-      p.key !== "aspect_ratio" &&
-      p.key !== "resolution" &&
-      p.key !== "scale" &&
-      p.section === "params",
+    (p) => p.type === "select" && p.key !== "aspect_ratio" && p.key !== "resolution" && p.key !== "scale" && p.section === "params",
   );
   const generalSliders = app.params.filter(
-    (p) =>
-      (p.type === "number" || p.type === "integer") &&
-      p.key !== "seconds" &&
-      p.key !== "denoise" &&
-      p.key !== "outpaint_mp" &&
-      p.section === "params",
+    (p) => (p.type === "number" || p.type === "integer") && p.key !== "seconds" && p.key !== "denoise" && p.key !== "outpaint_mp" && p.section === "params",
   );
   const advancedSliders = app.params.filter(
-    (p) =>
-      (p.type === "number" || p.type === "integer") &&
-      p.key !== "outpaint_max_mp" &&
-      p.section === "advanced",
+    (p) => (p.type === "number" || p.type === "integer") && p.key !== "outpaint_max_mp" && p.section === "advanced",
   );
   const advancedSelects = app.params.filter(
     (p) => p.type === "select" && p.key !== "aspect_ratio" && p.section === "advanced",
@@ -452,10 +440,7 @@ export function Composer({
   const toggleLora = (name: string) => {
     const exists = loras.find((l) => l.name === name);
     if (exists) {
-      onChange(
-        "loras",
-        loras.filter((l) => l.name !== name),
-      );
+      onChange("loras", loras.filter((l) => l.name !== name));
     } else {
       const meta = loraMetaByName.get(name);
       const weight =
@@ -467,97 +452,40 @@ export function Composer({
   };
 
   const updateLoraStrength = (name: string, strength: number) => {
-    onChange(
-      "loras",
-      loras.map((l) => (l.name === name ? { ...l, strength_model: strength } : l)),
-    );
+    onChange("loras", loras.map((l) => (l.name === name ? { ...l, strength_model: strength } : l)));
   };
 
   const togglePopover = (kind: PopoverKind) => {
     setPopover((prev) => (prev === kind ? null : kind));
   };
 
-  const activeRefMaxMp =
-    values.ref_max_mp !== undefined ? Number(values.ref_max_mp) : globalRefMaxMp;
+  const activeRefMaxMp = values.ref_max_mp !== undefined ? Number(values.ref_max_mp) : globalRefMaxMp;
 
   const removeKeyframe = (role: "first_frame" | "last_frame") => {
-    onChange(
-      "media_refs",
-      allMediaRefs.filter((r) => r.role !== role),
-    );
+    onChange("media_refs", allMediaRefs.filter((r) => r.role !== role));
   };
 
-  const renderKeyframeSlot = (role: "first_frame" | "last_frame", label: string) => {
-    const ref = role === "first_frame" ? firstFrameRef : lastFrameRef;
-    const inputRef = role === "first_frame" ? firstFrameInputRef : lastFrameInputRef;
-    return (
-      <div
-        className={`kf-slot surface ${ref ? "filled" : ""}`}
-        title={ref ? `${label}: ${ref.fileName} (clique para ver)` : `Anexar ${label.toLowerCase()}`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const f = Array.from(e.dataTransfer.files ?? []).find((x) => x.type.startsWith("image/"));
-          if (f && onUploadKeyframe) onUploadKeyframe(f, role);
-        }}
-        onClick={() => {
-          if (ref) {
-            setInspectedRef({ ref, label, onRemove: () => removeKeyframe(role) });
-          } else {
-            setMediaPickerTarget(role);
-          }
-        }}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            if (ref) setInspectedRef({ ref, label, onRemove: () => removeKeyframe(role) });
-            else setMediaPickerTarget(role);
-          }
-        }}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f && onUploadKeyframe) onUploadKeyframe(f, role);
-            e.target.value = "";
-          }}
-        />
-        {ref ? (
-          <>
-            <img src={ref.url ?? `/api/uploads/${ref.id}/file`} alt={label} />
-            <span className="kf-badge">{label}</span>
-            <button
-              type="button"
-              className="ref-remove"
-              title={`Remover ${label.toLowerCase()}`}
-              aria-label={`Remover ${label.toLowerCase()}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                removeKeyframe(role);
-              }}
-            >
-              <X size={10} />
-            </button>
-          </>
-        ) : (
-          <div className="kf-empty">
-            <ImagePlus size={18} />
-            <span>{label}</span>
-          </div>
-        )}
-      </div>
-    );
-  };
+  const promptPlaceholder =
+    mode === "edit"
+      ? "Descreva o que deseja editar… (use @ para citar mídias)"
+      : isOutpaintApp
+        ? "Descreva o que entra na área nova (opcional)…"
+        : isRefineImageApp
+          ? "Instrução opcional (ou deixe vazio para refino automático)…"
+          : isUpscaleApp
+            ? "Prompt opcional para guiar o detalhe no upscale…"
+            : app.group === "audio"
+              ? "Descreva o som ou efeito que deseja gerar…"
+              : app.has_media_refs
+                ? "Descreva a cena que deseja gerar… (use @ para citar mídias)"
+                : "Descreva a cena que deseja gerar…";
+
+  const canSubmit =
+    (hasPromptContent || isUpscaleApp || isOutpaintApp) &&
+    !refining &&
+    (mode !== "edit" || hasBaseSource) &&
+    (!isUpscaleApp || hasUpscaleSource) &&
+    (!isOutpaintApp || hasOutpaintSource);
 
   return (
     <>
@@ -567,7 +495,18 @@ export function Composer({
         <div className="flare-left" aria-hidden="true" />
         <div className="flare-right" aria-hidden="true" />
 
-        {app.has_keyframes && renderKeyframeSlot("first_frame", "Início")}
+        {app.has_keyframes && (
+          <ComposerKeyframeSlot
+            role="first_frame"
+            label="Início"
+            mediaRef={firstFrameRef}
+            inputRef={firstFrameInputRef}
+            onUploadKeyframe={onUploadKeyframe}
+            onInspect={setInspectedRef}
+            onOpenPicker={setMediaPickerTarget}
+            onRemove={removeKeyframe}
+          />
+        )}
 
         <div
           className={`composer ${popover ? "has-popover" : ""} ${isGenerating ? "is-generating" : ""} ${refineFlash ? "refine-flash" : ""}`}
@@ -597,196 +536,35 @@ export function Composer({
           }}
         >
           {showMediaStrip && (
-            <div className={`refs-strip ${canAttachRefineRefs ? "is-refine-only" : ""}`}>
-              {canAttachRefineRefs && (
-                <span
-                  className="refs-refine-only-tag"
-                  title="Este app é só texto — estas imagens são lidas apenas pelo AI Refine para descrever o estilo ou contexto no prompt."
-                >
-                  <Sparkles size={10} />
-                  <span>Só Refine</span>
-                </span>
-              )}
-              {(() => {
-                const orderedStripRefs = [...mediaRefs].sort((a, b) => {
-                  const ra = a.role === "source" ? 0 : a.role === "style_ref" ? 2 : 1;
-                  const rb = b.role === "source" ? 0 : b.role === "style_ref" ? 2 : 1;
-                  return ra - rb;
-                });
-                return orderedStripRefs.map((ref, idx) => {
-                const mentionOpt = mentionOptions.find((m) => m.ref.id === ref.id);
-                const label =
-                  mentionOpt?.label ?? (mode === "edit" ? `image${idx + 2}` : `image${idx + 1}`);
-                const isStyleRef = ref.role === "style_ref";
-                const refUrl = ref.url ?? `/api/uploads/${ref.id}/file`;
-                const isVideo = (ref.mimeType ?? "").startsWith("video/");
-                const isAudio = (ref.mimeType ?? "").startsWith("audio/");
-                const displayTitle = isStyleRef
-                  ? `${label} · ${ref.label ?? "Referência de estilo"}`
-                  : `Ver ${label} (${ref.fileName})`;
-                return (
-                  <div
-                    className={`ref-thumb ref-thumb-btn ${isAudio ? "is-audio" : ""} ${isStyleRef ? "is-style-ref" : ""} ${canAttachRefineRefs ? "is-refine-only" : ""}`}
-                    key={ref.id}
-                    title={
-                      canAttachRefineRefs
-                        ? `${isStyleRef ? ref.label ?? "Estilo" : ref.fileName} (lida só pelo AI Refine)`
-                        : displayTitle
-                    }
-                    role="button"
-                    tabIndex={0}
-                    onClick={() =>
-            setInspectedRef({
-              ref,
-              label: canAttachRefineRefs
-                ? isStyleRef
-                  ? `Só Refine · ${ref.label ?? "Estilo"}`
-                  : "Só Refine"
-                : isStyleRef
-                  ? `${label} · ${ref.label ?? "Estilo"}`
-                  : label,
-              onRemove: () =>
-                onChange(
-                  "media_refs",
-                  mediaRefs.filter((r) => r.id !== ref.id),
-                ),
-            })
-          }
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setInspectedRef({
-                          ref,
-                          label: canAttachRefineRefs
-                            ? isStyleRef
-                              ? `Só Refine · ${ref.label ?? "Estilo"}`
-                              : "Só Refine"
-                            : isStyleRef
-                              ? `${label} · ${ref.label ?? "Estilo"}`
-                              : label,
-                        });
-                      }
-                    }}
-                  >
-                    {isVideo ? (
-                      <>
-                        <VideoThumb src={refUrl} />
-                        <span className="ref-kind-badge" title="Vídeo">
-                          <Film size={9} />
-                        </span>
-                      </>
-                    ) : isAudio ? (
-                      <div className="ref-audio-tile">
-                        <Volume2 size={14} />
-                      </div>
-                    ) : (
-                      <img src={refUrl} alt={ref.fileName} />
-                    )}
-                    {isStyleRef && (
-                      <span className="ref-style-badge" title={ref.label ?? "Referência de estilo"}>
-                        Estilo
-                      </span>
-                    )}
-                    {!isVideo && !isAudio && !isStyleRef && !canAttachRefineRefs && idx === 0 && lockRefAspect && mode !== "edit" && (
-                      <span className="ref-lock-badge" title="Proporção travada na Ref 1">
-                        <Link2 size={9} />
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      className="ref-remove"
-                      title="Remover referência"
-                      aria-label="Remover referência"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onChange(
-                          "media_refs",
-                          mediaRefs.filter((r) => r.id !== ref.id),
-                        );
-                      }}
-                    >
-                      <X size={10} />
-                    </button>
-                  </div>
-                );
-              });
-              })()}
-              {mediaRefs.length < maxMediaRefs && (
-                <>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept={mediaAccept}
-                    multiple
-                    hidden
-                    onChange={(e) => {
-                      const files = Array.from(e.target.files ?? []);
-                      for (const f of files.slice(0, maxMediaRefs - mediaRefs.length)) {
-                        onUploadFile(f);
-                      }
-                      e.target.value = "";
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="ref-add"
-                    title={
-                      canAttachRefineRefs
-                        ? "Adicionar imagem guia para o AI Refine (não vai pro modelo)"
-                        : acceptsVideoOrAudio
-                          ? "Adicionar referência (imagem, vídeo ou áudio)"
-                          : "Adicionar imagem de referência"
-                    }
-                    aria-label={
-                      canAttachRefineRefs
-                        ? "Adicionar imagem para AI Refine"
-                        : acceptsVideoOrAudio
-                          ? "Adicionar referência de mídia"
-                          : "Adicionar imagem de referência"
-                    }
-                    onClick={() => setMediaPickerTarget("reference")}
-                  >
-                    <Plus size={16} />
-                  </button>
-                </>
-              )}
-            </div>
+            <ComposerRefsStrip
+              mediaRefs={mediaRefs}
+              mentionOptions={mentionOptions}
+              mode={mode}
+              canAttachRefineRefs={canAttachRefineRefs}
+              lockRefAspect={lockRefAspect}
+              maxMediaRefs={maxMediaRefs}
+              mediaAccept={mediaAccept}
+              acceptsVideoOrAudio={acceptsVideoOrAudio}
+              fileInputRef={fileInputRef}
+              onChangeMediaRefs={(next) => onChange("media_refs", next)}
+              onUploadFile={onUploadFile}
+              onInspect={setInspectedRef}
+              onOpenPicker={() => setMediaPickerTarget("reference")}
+            />
           )}
 
           {hasPromptModule && (
             <div className="composer-prompt-row">
               <PromptEditor
                 value={prompt}
-                placeholder={
-                  mode === "edit"
-                    ? "Descreva o que deseja editar… (use @ para citar mídias)"
-                    : isOutpaintApp
-                      ? "Descreva o que entra na área nova (opcional)…"
-                      : isRefineImageApp
-                        ? "Instrução opcional (ou deixe vazio para refino automático)…"
-                        : isUpscaleApp
-                          ? "Prompt opcional para guiar o detalhe no upscale…"
-                        : app.group === "audio"
-                          ? "Descreva o som ou efeito que deseja gerar…"
-                          : app.has_media_refs
-                            ? "Descreva a cena que deseja gerar… (use @ para citar mídias)"
-                            : "Descreva a cena que deseja gerar…"
-                }
+                placeholder={promptPlaceholder}
                 mentionRefs={app.has_media_refs ? mentionRefs : []}
                 onChange={(next) => onChange("prompt", next)}
                 onFocus={() => {
                   if (popover) setPopover(null);
                 }}
                 onSubmit={() => {
-                  if (
-                    (hasPromptContent || isUpscaleApp || isOutpaintApp) &&
-                    !refining &&
-                    (mode !== "edit" || hasBaseSource) &&
-                    (!isUpscaleApp || hasUpscaleSource) &&
-                    (!isOutpaintApp || hasOutpaintSource)
-                  ) {
-                    onGenerate();
-                  }
+                  if (canSubmit) onGenerate();
                 }}
                 onUploadImageFile={showMediaStrip ? onUploadFile : undefined}
                 onUnsupportedDrop={onUnsupportedDrop}
@@ -808,7 +586,6 @@ export function Composer({
 
           <div className="composer-bar">
             <div className="composer-pills">
-              {/* 1. Model Family Switcher */}
               <div className="pill-anchor" ref={popover === "model" ? activeAnchorRef : undefined}>
                 {popover === "model" && (
                   <div className="popover surface pop-model" role="menu" aria-label="Modelos">
@@ -847,7 +624,6 @@ export function Composer({
                 </button>
               </div>
 
-              {/* 1b. Speed / Step Profile Pill */}
               {(app.speed_profiles?.length ?? 0) > 1 && (() => {
                 const profiles = app.speed_profiles ?? [];
                 const activeSpeedId = String(values.speed_profile ?? "");
@@ -913,7 +689,6 @@ export function Composer({
                 );
               })()}
 
-              {/* 2. Standalone Aspect Ratio Pill (+ standardized Lock Ref 1 or Outpaint frame controls) */}
               {(!isRefineImageApp && (aspectOptions.length > 0 || (isOutpaintApp && outpaintControls))) && (
                 <div className="pill-anchor" ref={popover === "aspect" ? activeAnchorRef : undefined}>
                   {popover === "aspect" && (
@@ -1035,7 +810,6 @@ export function Composer({
                 </div>
               )}
 
-              {/* 2b. Standalone Resolution Pill */}
               {resolutionOptions.length > 0 && (
                 <div className="pill-anchor" ref={popover === "resolution" ? activeAnchorRef : undefined}>
                   {popover === "resolution" && (
@@ -1069,7 +843,6 @@ export function Composer({
                 </div>
               )}
 
-              {/* 2c. Standalone Duration Pill */}
               {durationParam && (
                 <div className="pill-anchor" ref={popover === "duration" ? activeAnchorRef : undefined}>
                   {popover === "duration" && (
@@ -1098,7 +871,6 @@ export function Composer({
                 </div>
               )}
 
-              {/* 2d. Standalone Scale Pill (Upscale) */}
               {scaleOptions.length > 0 && (
                 <div className="pill-anchor" ref={popover === "scale" ? activeAnchorRef : undefined}>
                   {popover === "scale" && (
@@ -1134,7 +906,6 @@ export function Composer({
                 </div>
               )}
 
-              {/* 2e. Standalone Denoise Pill (H3 Upscale) */}
               {denoiseParam && (
                 <div className="pill-anchor" ref={popover === "denoise" ? activeAnchorRef : undefined}>
                   {popover === "denoise" && (
@@ -1163,7 +934,6 @@ export function Composer({
                 </div>
               )}
 
-              {/* 2f. Prompts & Styles Stack Pill */}
               {hasPromptModule && onChangePromptPresetIds && (
                 <div className="pill-anchor" ref={popover === "prompts" ? activeAnchorRef : undefined}>
                   <PromptPresetsPill
@@ -1181,97 +951,18 @@ export function Composer({
                 </div>
               )}
 
-              {/* 3. LoRAs Pill */}
               {app.has_loras && (
                 <div className="pill-anchor" ref={popover === "loras" ? activeAnchorRef : undefined}>
                   {popover === "loras" && (
-                    <div className="popover surface pop-lora" role="dialog" aria-label="LoRAs">
-                      <div className="pop-h">
-                        <span className="pop-h-left">
-                          <Layers size={13} />
-                          <span>LoRAs</span>
-                        </span>
-                        <span className="l-val">{loras.length}</span>
-                      </div>
-                      <input
-                        className="text-input pop-search"
-                        placeholder="Buscar LoRA…"
-                        value={loraQuery}
-                        onChange={(e) => setLoraQuery(e.target.value)}
-                      />
-                      <div className="pop-scroll">
-                        {loras.map((sel) => {
-                          const meta = loraMetaByName.get(sel.name);
-                          return (
-                            <div className="l-row active" key={sel.name}>
-                              <div className="l-thumb" onClick={() => toggleLora(sel.name)} title="Remover">
-                                {meta?.previewUrl ? (
-                                  <img src={meta.previewUrl} alt="" />
-                                ) : (
-                                  <Layers size={14} />
-                                )}
-                              </div>
-                              <div className="l-body">
-                                <div className="l-top">
-                                  <span className="l-title">
-                                    {meta?.label ?? sel.name.split(/[\\/]/).pop()}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    className="l-remove"
-                                    onClick={() => toggleLora(sel.name)}
-                                    aria-label="Remover LoRA"
-                                  >
-                                    <X size={12} />
-                                  </button>
-                                </div>
-                                <RangeSlider
-                                  value={sel.strength_model}
-                                  min={-1}
-                                  max={2}
-                                  step={0.05}
-                                  displayValue={sel.strength_model.toFixed(2)}
-                                  onChange={(v) => updateLoraStrength(sel.name, v)}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-
-                        {filteredLoras.map((item) => {
-                          if (loras.some((l) => l.name === item.name)) return null;
-                          return (
-                            <button
-                              type="button"
-                              className="l-row"
-                              key={item.name}
-                              onClick={() => toggleLora(item.name)}
-                            >
-                              <div className="l-thumb">
-                                {item.previewUrl ? (
-                                  <img src={item.previewUrl} alt="" loading="lazy" />
-                                ) : (
-                                  <Layers size={14} />
-                                )}
-                              </div>
-                              <div className="l-body">
-                                <div className="l-top">
-                                  <span className="l-title" title={item.name}>
-                                    {item.label ?? item.name.split(/[\\/]/).pop()}
-                                  </span>
-                                  <Plus size={13} className="l-add-ic" />
-                                </div>
-                              </div>
-                            </button>
-                          );
-                        })}
-                        {filteredLoras.length === 0 && (
-                          <div className="queue-sub" style={{ padding: "8px 4px" }}>
-                            Nenhuma LoRA encontrada.
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                    <ComposerLoraPopover
+                      loras={loras}
+                      filteredLoras={filteredLoras}
+                      loraMetaByName={loraMetaByName}
+                      loraQuery={loraQuery}
+                      onQueryChange={setLoraQuery}
+                      onToggleLora={toggleLora}
+                      onUpdateStrength={updateLoraStrength}
+                    />
                   )}
                   <button
                     type="button"
@@ -1286,7 +977,6 @@ export function Composer({
                 </div>
               )}
 
-              {/* 3b. Recipes Pill */}
               {onApplyRecipe && onSaveNewRecipe && (
                 <div className="pill-anchor" ref={popover === "recipes" ? activeAnchorRef : undefined}>
                   <RecipePill
@@ -1308,276 +998,27 @@ export function Composer({
                 </div>
               )}
 
-              {/* 4. Parameters & Advanced Pill */}
               <div className="pill-anchor" ref={popover === "params" ? activeAnchorRef : undefined}>
                 {popover === "params" && (
-                  <div className="popover surface pop-params" role="dialog" aria-label="Parâmetros">
-                    <div className="pop-tabs">
-                      <button
-                        type="button"
-                        className={`pop-tab ${paramsTab === "general" ? "active" : ""}`}
-                        onClick={() => setParamsTab("general")}
-                      >
-                        Geral
-                      </button>
-                      <button
-                        type="button"
-                        className={`pop-tab ${paramsTab === "advanced" ? "active" : ""}`}
-                        onClick={() => setParamsTab("advanced")}
-                      >
-                        Avançado
-                      </button>
-                    </div>
-
-                    {paramsTab === "general" ? (
-                      <div className="pop-stack">
-                        {generalSelects.map((param) => {
-                          const opts = normalizeOptions(param.options);
-                          const val = String(values[param.key] ?? param.default ?? "");
-                          return (
-                            <div className="adv-block" key={param.key}>
-                              <span className="meta-k">{param.label}</span>
-                              <div className="chip-list">
-                                {opts.map((opt) => (
-                                  <button
-                                    key={opt.value}
-                                    type="button"
-                                    className={`pill pill-sm ${val === opt.value ? "active" : ""}`}
-                                    onClick={() => onChange(param.key, opt.value)}
-                                  >
-                                    {opt.label}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })}
-
-                        {generalSliders.map((param) => {
-                          const val = Number(values[param.key] ?? param.default ?? 0);
-                          const isMp = param.key === "megapixels";
-                          const isSeconds = param.key === "seconds";
-                          return (
-                            <RangeSlider
-                              key={param.key}
-                              icon={
-                                isMp ? (
-                                  <Maximize2 size={12} />
-                                ) : isSeconds ? (
-                                  <Clock size={12} />
-                                ) : undefined
-                              }
-                              label={param.label}
-                              value={val}
-                              min={param.min ?? 0}
-                              max={param.max ?? 10}
-                              step={param.step ?? 1}
-                              suffix={isMp ? "MP" : isSeconds ? "s" : ""}
-                              displayValue={
-                                Number.isInteger(param.step ?? 1)
-                                  ? String(Math.round(val))
-                                  : (param.step ?? 0.1) < 0.1
-                                    ? val.toFixed(2)
-                                    : val.toFixed(1)
-                              }
-                              onChange={(v) => onChange(param.key, v)}
-                            />
-                          );
-                        })}
-
-                        {seedParam && (
-                          <div className="ctrl-pair">
-                            <span className="lock-label">
-                              <Dices size={13} />
-                              <span>Seed</span>
-                            </span>
-                            <div className="seed-inline">
-                              <input
-                                className="seed-input"
-                                type="number"
-                                value={Number(values.seed ?? -1)}
-                                onChange={(e) => onChange("seed", Number(e.target.value))}
-                                placeholder="auto"
-                              />
-                              <button
-                                type="button"
-                                className="seed-rand-btn"
-                                title="Aleatória"
-                                aria-label="Seed aleatória"
-                                onClick={() => onChange("seed", -1)}
-                              >
-                                <Dices size={12} />
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="pop-stack">
-                        {familyVariants.length > 1 && (
-                          <div className="adv-block">
-                            <span className="meta-k">Variação do modelo</span>
-                            <div className="chip-list">
-                              {familyVariants.map((variant) => (
-                                <button
-                                  key={variant.id}
-                                  type="button"
-                                  className={`pill pill-sm ${variant.id === app.id ? "active" : ""}`}
-                                  onClick={() => onSelectApp(variant.id)}
-                                >
-                                  {variant.variant_label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {advancedSelects.map((param) => {
-                          const opts = normalizeOptions(param.options);
-                          const val = String(values[param.key] ?? param.default ?? "");
-                          return (
-                            <div className="adv-block" key={param.key}>
-                              <span className="meta-k">{param.label}</span>
-                              <div className="chip-list">
-                                {opts.map((opt) => (
-                                  <button
-                                    key={opt.value}
-                                    type="button"
-                                    className={`pill pill-sm ${val === opt.value ? "active" : ""}`}
-                                    onClick={() => onChange(param.key, opt.value)}
-                                  >
-                                    {opt.label}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })}
-
-                        {advancedSliders.map((param) => {
-                          const val = Number(values[param.key] ?? param.default ?? 0);
-                          return (
-                            <RangeSlider
-                              key={param.key}
-                              label={param.label}
-                              value={val}
-                              min={param.min ?? 0}
-                              max={param.max ?? 10}
-                              step={param.step ?? 1}
-                              displayValue={
-                                Number.isInteger(param.step ?? 1)
-                                  ? String(val)
-                                  : (param.step ?? 0.1) < 0.1
-                                    ? val.toFixed(2)
-                                    : val.toFixed(1)
-                              }
-                              onChange={(v) => onChange(param.key, v)}
-                            />
-                          );
-                        })}
-
-                        {app.has_outpaint && (() => {
-                          const maxMpParam = app.params.find((p) => p.key === "outpaint_max_mp");
-                          const activeMaxMp =
-                            values.outpaint_max_mp !== undefined
-                              ? Number(values.outpaint_max_mp)
-                              : Number(maxMpParam?.default ?? 0);
-                          return (
-                            <div className="adv-block">
-                              <span className="meta-k">Limite de resolução (outpaint)</span>
-                              <div className="chip-list">
-                                {[
-                                  { label: "1.5 MP", value: 1.5 },
-                                  { label: "2.0 MP", value: 2.0 },
-                                  { label: "3.0 MP", value: 3.0 },
-                                  { label: "4.0 MP", value: 4.0 },
-                                  { label: "Orig", value: 0 },
-                                ].map((opt) => (
-                                  <button
-                                    key={opt.label}
-                                    type="button"
-                                    className={`pill pill-sm ${Math.abs(activeMaxMp - opt.value) < 0.01 ? "active" : ""}`}
-                                    onClick={() => onChange("outpaint_max_mp", opt.value)}
-                                  >
-                                    {opt.label}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })()}
-
-                        {app.has_media_refs && (
-                          <div className="adv-block">
-                            <span className="meta-k">Resolução das refs</span>
-                            <div className="chip-list">
-                              {[
-                                { label: "0.5 MP", value: 0.5 },
-                                { label: "1.0 MP", value: 1.0 },
-                                { label: "1.5 MP", value: 1.5 },
-                                { label: "2.0 MP", value: 2.0 },
-                                { label: "Orig", value: 0 },
-                              ].map((opt) => (
-                                <button
-                                  key={opt.label}
-                                  type="button"
-                                  className={`pill pill-sm ${Math.abs(activeRefMaxMp - opt.value) < 0.01 ? "active" : ""}`}
-                                  onClick={() => onChange("ref_max_mp", opt.value)}
-                                >
-                                  {opt.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {advancedToggles.map((param) => {
-                          const isOn = Boolean(values[param.key] ?? param.default);
-                          const blockedByMask = param.key === "snapback" && hasMask;
-                          return (
-                            <div className="adv-toggle-wrap" key={param.key}>
-                              <div className="ctrl-pair">
-                                <span className={`lock-label ${blockedByMask ? "muted" : ""}`}>
-                                  <Zap size={13} />
-                                  <span>{param.label}</span>
-                                </span>
-                                <button
-                                  type="button"
-                                  className={`tg ${isOn && !blockedByMask ? "on" : ""}`}
-                                  role="switch"
-                                  aria-checked={isOn && !blockedByMask}
-                                  aria-label={param.label}
-                                  disabled={blockedByMask}
-                                  onClick={() => onChange(param.key, !isOn)}
-                                >
-                                  <span className="tg-k" />
-                                </button>
-                              </div>
-                              {blockedByMask && (
-                                <span className="mask-note">Snapback ignorado com máscara ativa</span>
-                              )}
-                            </div>
-                          );
-                        })}
-
-                        {InspectorSlot && (
-                          <div className="adv-block">
-                            <ExtensionErrorBoundary
-                              appId={app.id}
-                              slot="inspector"
-                              comfyUrl={comfyUrl}
-                            >
-                              <InspectorSlot
-                                app={app}
-                                values={values}
-                                onChange={onChange}
-                              />
-                            </ExtensionErrorBoundary>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                  <ComposerParamsPopover
+                    app={app}
+                    values={values}
+                    paramsTab={paramsTab}
+                    familyVariants={familyVariants}
+                    generalSelects={generalSelects}
+                    generalSliders={generalSliders}
+                    advancedSelects={advancedSelects}
+                    advancedSliders={advancedSliders}
+                    advancedToggles={advancedToggles}
+                    seedParam={seedParam}
+                    activeRefMaxMp={activeRefMaxMp}
+                    hasMask={hasMask}
+                    comfyUrl={comfyUrl}
+                    inspectorSlot={InspectorSlot}
+                    onChangeTab={setParamsTab}
+                    onSelectApp={onSelectApp}
+                    onChange={onChange}
+                  />
                 )}
                 <button
                   type="button"
@@ -1590,7 +1031,6 @@ export function Composer({
                 </button>
               </div>
 
-              {/* 5. Quantity Pill */}
               <div className="pill-anchor" ref={popover === "quantity" ? activeAnchorRef : undefined}>
                 {popover === "quantity" && (
                   <div className="popover surface pop-qty" role="menu" aria-label="Quantidade">
@@ -1634,7 +1074,6 @@ export function Composer({
               )}
             </div>
 
-            {/* Right cluster: Clear + Repeat last + Inverted Refine + Generate CTA */}
             <div className="dock-right">
               {onClearAll && (
                 <button
@@ -1735,14 +1174,7 @@ export function Composer({
                           ? "Executar upscale"
                           : "Gerar"
                   }
-                  disabled={
-                    (!isUpscaleApp && !isOutpaintApp && !hasPromptContent) ||
-                    refining ||
-                    (mode === "edit" && !hasBaseSource) ||
-                    (isOutpaintApp && !hasOutpaintSource) ||
-                    (isUpscaleApp && !hasUpscaleSource) ||
-                    (Boolean(app.has_keyframes) && !firstFrameRef && !lastFrameRef)
-                  }
+                  disabled={!canSubmit || (Boolean(app.has_keyframes) && !firstFrameRef && !lastFrameRef)}
                   onClick={onGenerate}
                 >
                   <ArrowRight size={17} strokeWidth={2.4} />
@@ -1752,184 +1184,50 @@ export function Composer({
           </div>
         </div>
 
-        {app.has_keyframes && renderKeyframeSlot("last_frame", "Fim")}
+        {app.has_keyframes && (
+          <ComposerKeyframeSlot
+            role="last_frame"
+            label="Fim"
+            mediaRef={lastFrameRef}
+            inputRef={lastFrameInputRef}
+            onUploadKeyframe={onUploadKeyframe}
+            onInspect={setInspectedRef}
+            onOpenPicker={setMediaPickerTarget}
+            onRemove={removeKeyframe}
+          />
+        )}
       </div>
 
       {promptExpanded && (
-        <div
-          className="prompt-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Editor de prompt"
-          onClick={() => setPromptExpanded(false)}
-        >
-          <div
-            className={`prompt-modal surface ${mentionOptions.length > 0 ? "with-refs" : ""}`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="prompt-modal-head">
-              <span className="prompt-modal-title">Prompt</span>
-              <span className="prompt-modal-hint">Digite @ para mencionar referências · Ctrl+Enter para gerar</span>
-              <button
-                type="button"
-                className="icon-chip"
-                title="Fechar (Esc)"
-                aria-label="Fechar editor de prompt"
-                onClick={() => setPromptExpanded(false)}
-              >
-                <Minimize2 size={14} />
-              </button>
-            </div>
-            <div className="prompt-modal-layout">
-              {(mentionOptions.length > 0 || showMediaStrip) && (
-                <aside className="prompt-modal-refs" aria-label="Referências anexadas">
-                  <div className="dr-sec-k">
-                    <span>{canAttachRefineRefs ? "Só Refine" : "Referências"}</span>
-                  </div>
-                  <div className="prompt-modal-refs-list">
-                    {mentionOptions.map((opt) => {
-                      const canRemove = opt.ref.role !== "source";
-                      const badgeText = canAttachRefineRefs
-                        ? opt.ref.role === "style_ref"
-                          ? "Estilo"
-                          : "Refine"
-                        : `${opt.label}${
-                            opt.ref.role === "source"
-                              ? " · Base"
-                              : opt.ref.role === "style_ref"
-                                ? " · Estilo"
-                                : ""
-                          }`;
-                      return (
-                        <div
-                          key={opt.ref.id}
-                          className="pm-ref-card"
-                          role="button"
-                          tabIndex={0}
-                          title={`Ver ${badgeText} em tela cheia`}
-                          onClick={() => setInspectedRef({ ref: opt.ref, label: badgeText })}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              setInspectedRef({ ref: opt.ref, label: badgeText });
-                            }
-                          }}
-                        >
-                          {opt.thumbUrl ? (
-                            <img src={opt.thumbUrl} alt={opt.ref.fileName} />
-                          ) : opt.kind === "video" ? (
-                            <VideoThumb
-                              src={opt.ref.url ?? `/api/uploads/${opt.ref.id}/file`}
-                              hoverPlay
-                            />
-                          ) : (
-                            <div className="pm-ref-placeholder">
-                              <Volume2 size={18} />
-                              <span>AUDIO</span>
-                            </div>
-                          )}
-                          <span className="pm-ref-badge">{badgeText}</span>
-                          {canRemove && (
-                            <button
-                              type="button"
-                              className="pm-ref-remove"
-                              title="Remover referência"
-                              aria-label="Remover referência"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onChange(
-                                  "media_refs",
-                                  mediaRefs.filter((r) => r.id !== opt.ref.id),
-                                );
-                              }}
-                            >
-                              <X size={11} />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                    {showMediaStrip && mediaRefs.length < maxMediaRefs && (
-                      <button
-                        type="button"
-                        className="pm-ref-add"
-                        title="Adicionar referência"
-                        aria-label="Adicionar referência"
-                        onClick={() => setMediaPickerTarget("reference")}
-                      >
-                        <Plus size={18} />
-                      </button>
-                    )}
-                  </div>
-                </aside>
-              )}
-              <div className="prompt-modal-body">
-                <PromptEditor
-                  value={prompt}
-                  placeholder={
-                    mode === "edit"
-                      ? "Descreva o que deseja editar…"
-                      : isOutpaintApp
-                        ? "Descreva o que entra na área nova (opcional)…"
-                        : isRefineImageApp
-                          ? "Instrução opcional (ou deixe vazio para refino automático)…"
-                          : isUpscaleApp
-                            ? "Prompt opcional para guiar o detalhe no upscale…"
-                            : "Descreva a cena que deseja gerar…"
-                  }
-                  mentionRefs={app.has_media_refs ? mentionRefs : []}
-                  expanded
-                  autoFocus
-                  onChange={(next) => onChange("prompt", next)}
-                  onSubmit={() => {
-                    if (
-                      (hasPromptContent || isUpscaleApp || isOutpaintApp) &&
-                      !refining &&
-                      (mode !== "edit" || hasBaseSource) &&
-                      (!isUpscaleApp || hasUpscaleSource) &&
-                      (!isOutpaintApp || hasOutpaintSource)
-                    ) {
-                      setPromptExpanded(false);
-                      onGenerate();
-                    }
-                  }}
-                  onUploadImageFile={showMediaStrip ? onUploadFile : undefined}
-                  onUnsupportedDrop={onUnsupportedDrop}
-                />
-              </div>
-            </div>
-            <div className="prompt-modal-foot">
-              <button
-                type="button"
-                className="pill"
-                disabled={autoRefine || refining || !hasPromptContent}
-                onClick={onRefineNow}
-              >
-                {refining ? <Loader2 size={13} className="spin" /> : <Sparkles size={13} />}
-                <span>Refinar</span>
-              </button>
-              <button
-                type="button"
-                className="send-btn"
-                title="Gerar (Ctrl+Enter)"
-                aria-label="Gerar"
-                disabled={
-                  (!isUpscaleApp && !isOutpaintApp && !hasPromptContent) ||
-                  refining ||
-                  (mode === "edit" && !hasBaseSource) ||
-                  (isOutpaintApp && !hasOutpaintSource) ||
-                  (isUpscaleApp && !hasUpscaleSource)
-                }
-                onClick={() => {
-                  setPromptExpanded(false);
-                  onGenerate();
-                }}
-              >
-                <ArrowRight size={17} strokeWidth={2.4} />
-              </button>
-            </div>
-          </div>
-        </div>
+        <ComposerPromptModal
+          app={app}
+          prompt={prompt}
+          placeholder={promptPlaceholder}
+          mode={mode}
+          mentionOptions={mentionOptions}
+          mentionRefs={mentionRefs}
+          mediaRefs={mediaRefs}
+          showMediaStrip={showMediaStrip}
+          canAttachRefineRefs={canAttachRefineRefs}
+          maxMediaRefs={maxMediaRefs}
+          hasPromptContent={hasPromptContent}
+          isUpscaleApp={isUpscaleApp}
+          isOutpaintApp={isOutpaintApp}
+          hasBaseSource={hasBaseSource}
+          hasUpscaleSource={hasUpscaleSource}
+          hasOutpaintSource={hasOutpaintSource}
+          autoRefine={autoRefine}
+          refining={refining}
+          onChangePrompt={(next) => onChange("prompt", next)}
+          onChangeMediaRefs={(next) => onChange("media_refs", next)}
+          onUploadFile={onUploadFile}
+          onUnsupportedDrop={onUnsupportedDrop}
+          onRefineNow={onRefineNow}
+          onGenerate={onGenerate}
+          onInspectRef={setInspectedRef}
+          onOpenPicker={() => setMediaPickerTarget("reference")}
+          onClose={() => setPromptExpanded(false)}
+        />
       )}
 
       {inspectedRef && (

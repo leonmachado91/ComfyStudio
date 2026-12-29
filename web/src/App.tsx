@@ -1,57 +1,46 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
-import { postMessageToParent } from "./utils/parentOrigin";
 import { AppEditModal } from "./components/AppEditModal";
 import { Composer } from "./components/Composer";
-import type { MaskCanvasHandle } from "./components/edit/MaskCanvas";
 import { GalleryByDate } from "./components/GalleryByDate";
 import { PreviewModal } from "./components/PreviewModal";
 import { QueueDock } from "./components/QueueDock";
 import { Rail, type ActiveView } from "./components/Rail";
+import { RecipeSaveModal, type RecipeSaveSeed } from "./components/RecipeSaveModal";
 import { ExtensionErrorBoundary } from "./extensions/ExtensionErrorBoundary";
 import { getAppUIExtension } from "./extensions/registry";
+import { useEditWorkspace } from "./hooks/useEditWorkspace";
+import { useStudioEvents } from "./hooks/useStudioEvents";
+import { useUpscaleOutpaint } from "./hooks/useUpscaleOutpaint";
 import { AppsCatalog } from "./pages/AppsCatalog";
-import { EditWorkspace, type EditHistoryItem } from "./pages/EditWorkspace";
+import { EditWorkspace } from "./pages/EditWorkspace";
 import { GeneralGallery } from "./pages/GeneralGallery";
 import { HomePage } from "./pages/HomePage";
 import { LorasPage } from "./pages/LorasPage";
-import { OutpaintWorkspace, type OutpaintPads, type OutpaintSource } from "./pages/OutpaintWorkspace";
-import { PromptsPage } from "./pages/PromptsPage";
+import { OutpaintWorkspace } from "./pages/OutpaintWorkspace";
 import { PresetMakerPage } from "./pages/PresetMakerPage";
-import { RecipeSaveModal, type RecipeSaveSeed } from "./components/RecipeSaveModal";
-import { applyRecipeToAppState, isRecipeDirty } from "./state/recipeUtils";
-import { UpscaleWorkspace, type UpscaleSource } from "./pages/UpscaleWorkspace";
+import { PromptsPage } from "./pages/PromptsPage";
+import { UpscaleWorkspace } from "./pages/UpscaleWorkspace";
 import { SettingsModal, type SettingsTabId } from "./settings/SettingsModal";
+import {
+  isGroupView,
+  mergeStyleRefsIntoMediaRefs,
+  pickPreferredApp,
+  sortAppsInGroup,
+} from "./state/appOrdering";
 import { defaultsForApp, transferDraft } from "./state/draftStore";
+import { applyRecipeToAppState, isRecipeDirty } from "./state/recipeUtils";
 import type {
   DownloadTask,
   GenerationRecipe,
   HealthInfo,
   JobRecord,
-  LatentCatalog,
   LoraItem,
   MediaRef,
   OutputArtifact,
   PromptPreset,
   StudioApp,
-  StudioLatentEntry,
 } from "./types";
-
-function sortAppsInGroup(list: StudioApp[]): StudioApp[] {
-  return [...list].sort((a, b) => {
-    if (a.variant_order !== b.variant_order) return a.variant_order - b.variant_order;
-    const fam = a.family_label.localeCompare(b.family_label);
-    if (fam !== 0) return fam;
-    return a.short_name.localeCompare(b.short_name);
-  });
-}
-
-function pickPreferredApp(
-  apps: StudioApp[],
-  predicate: (app: StudioApp) => boolean,
-): StudioApp | undefined {
-  return sortAppsInGroup(apps.filter(predicate))[0];
-}
 
 interface LastRunSnapshot {
   appId: string;
@@ -60,17 +49,6 @@ interface LastRunSnapshot {
   mediaRefs: MediaRef[];
   baseUrl?: string;
   hadRandomSeed: boolean;
-}
-
-function isGroupView(view: ActiveView): view is "image-gen" | "image-edit" | "image-upscale" | "image-outpaint" | "video" | "upscale" | "audio" | "standalone" {
-  return (
-    view !== "home" &&
-    view !== "apps" &&
-    view !== "gallery" &&
-    view !== "loras" &&
-    view !== "prompts" &&
-    view !== "preset-maker"
-  );
 }
 
 export function App() {
@@ -93,23 +71,6 @@ export function App() {
   const [refining, setRefining] = useState(false);
   const [refineFlash, setRefineFlash] = useState(false);
   const [draftByApp, setDraftByApp] = useState<Record<string, { draft: string; refined: string }>>({});
-  const [editHistory, setEditHistory] = useState<EditHistoryItem[]>([]);
-  const [editSelectedId, setEditSelectedId] = useState<string | null>(null);
-  const [editCompareOpen, setEditCompareOpen] = useState(false);
-  const [editHasMask, setEditHasMask] = useState(false);
-  const [editPendingMaskUrl, setEditPendingMaskUrl] = useState<string | null>(null);
-  const [upscaleSource, setUpscaleSource] = useState<UpscaleSource | null>(null);
-  const [upscaleResult, setUpscaleResult] = useState<OutputArtifact | null>(null);
-  const [upscaleCompareOpen, setUpscaleCompareOpen] = useState(true);
-  const [outpaintSource, setOutpaintSource] = useState<OutpaintSource | null>(null);
-  const [outpaintPads, setOutpaintPads] = useState<OutpaintPads>({
-    padLeft: 0,
-    padRight: 0,
-    padTop: 0,
-    padBottom: 0,
-    rotateDeg: 0,
-  });
-  const [outpaintResult, setOutpaintResult] = useState<OutputArtifact | null>(null);
   const [prompts, setPrompts] = useState<PromptPreset[]>([]);
   const [promptPresetsByApp, setPromptPresetsByApp] = useState<Record<string, string[]>>({});
   const [disabledStyleRefByApp, setDisabledStyleRefByApp] = useState<Record<string, string[]>>({});
@@ -121,11 +82,7 @@ export function App() {
   const lastAppByGroupRef = useRef<Record<string, string>>({});
   const lastMediaByGroupRef = useRef<Record<string, MediaRef[]>>({});
   const lastMediaSourceAppByGroupRef = useRef<Record<string, StudioApp>>({});
-  const [latentCatalog, setLatentCatalog] = useState<LatentCatalog>({ studioOutputs: [], comfyFiles: [] });
   const [lastRunByApp, setLastRunByApp] = useState<Record<string, LastRunSnapshot>>({});
-  const editParentUrlByJobIdRef = useRef<Map<string, string>>(new Map());
-  const prevActiveEditIdRef = useRef<string | null>(null);
-  const maskCanvasRef = useRef<MaskCanvasHandle | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>("refine");
   const [errorToast, setErrorToast] = useState<string | null>(null);
@@ -135,176 +92,19 @@ export function App() {
     setTimeout(() => setErrorToast((prev) => (prev === message ? null : prev)), 4500);
   }, []);
 
+  const clearPreview = useCallback(() => setPreviewState(null), []);
   const refreshLoras = useCallback(() => {
     api.loras().then((r) => setLoras(r.loras)).catch(() => {});
   }, []);
-
   const refreshPrompts = useCallback(() => {
     api.prompts().then((r) => setPrompts(r.prompts)).catch(() => {});
   }, []);
-
   const refreshRecipes = useCallback(() => {
     api.listRecipes().then((r) => setRecipes(r.recipes)).catch(() => {});
   }, []);
-
   const refreshApps = useCallback(() => {
     api.apps().then((r) => setApps(r.apps)).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const [healthRes, appsRes, jobsRes, outputsRes, dlRes, settingsRes, promptsRes, recipesRes] = await Promise.all([
-          api.health(),
-          api.apps(),
-          api.jobs(80),
-          api.outputs({ limit: 300 }),
-          api.downloads(),
-          api.settings(),
-          api.prompts().catch(() => ({ prompts: [] as PromptPreset[] })),
-          api.listRecipes().catch(() => ({ recipes: [] as GenerationRecipe[] })),
-        ]);
-        if (!mounted) return;
-        setHealth(healthRes);
-        setApps(appsRes.apps);
-        setJobs(jobsRes.jobs);
-        setOutputs(outputsRes.outputs);
-        setDownloads(dlRes.downloads);
-        setPrompts(promptsRes.prompts);
-        setRecipes(recipesRes.recipes);
-        setGlobalRefMaxMp(settingsRes.settings.refMaxMp ?? 1.0);
-        setAppCovers(settingsRes.settings.appCovers ?? {});
-        const refCfg = settingsRes.settings.refine;
-        setLlmConfigured(
-          Boolean(
-            refCfg?.provider === "openai_compatible"
-              ? refCfg.openaiBaseUrl && refCfg.openaiModel
-              : refCfg?.localBaseUrl && refCfg?.localModel,
-          ),
-        );
-        const first =
-          pickPreferredApp(appsRes.apps, (a) => a.group === "image-gen") ??
-          sortAppsInGroup(appsRes.apps)[0];
-        if (first) {
-          setActiveAppId(first.id);
-          setValuesByApp({ [first.id]: defaultsForApp(first) });
-        }
-        api.loras().then((r) => mounted && setLoras(r.loras)).catch(() => {});
-        if (window.parent !== window) {
-          postMessageToParent({ type: "comfy-studio:ready" });
-        }
-      } catch (err) {
-        if (mounted) showError(err instanceof Error ? err.message : String(err));
-      }
-    })();
-
-    const unsubscribe = api.subscribeEvents((ev) => {
-      if (ev.type === "job.updated") {
-        const updated = ev.payload as JobRecord;
-        setJobs((prev) => {
-          const exists = prev.some((j) => j.id === updated.id);
-          if (!exists) return [updated, ...prev];
-          return prev.map((j) => (j.id === updated.id ? updated : j));
-        });
-      } else if (ev.type === "job.removed") {
-        const removedId = (ev.payload as { id: string }).id;
-        setJobs((prev) => prev.filter((j) => j.id !== removedId));
-      } else if (ev.type === "output.created") {
-        const created = ev.payload as OutputArtifact;
-        const withUrl: OutputArtifact = { ...created, url: `/api/outputs/${created.id}/file` };
-        setOutputs((prev) => (prev.some((o) => o.id === created.id) ? prev : [withUrl, ...prev]));
-        setPreviewState((prev) =>
-          prev ? { ...prev, list: [withUrl, ...prev.list] } : prev,
-        );
-        if (withUrl.appGroup === "image-edit") {
-          const parentUrl = editParentUrlByJobIdRef.current.get(withUrl.jobId);
-          editParentUrlByJobIdRef.current.delete(withUrl.jobId);
-          setEditHistory((prev) => {
-            if (prev.some((h) => h.id === withUrl.id)) return prev;
-            const editCount = prev.filter((h) => h.kind === "result").length + 1;
-            const fallbackParent = prev[prev.length - 1]?.url;
-            return [
-              ...prev,
-              {
-                id: withUrl.id,
-                kind: "result",
-                label: `#${editCount}`,
-                url: withUrl.url,
-                fileName: withUrl.fileName,
-                mimeType: withUrl.mimeType,
-                output: withUrl,
-                width: withUrl.width,
-                height: withUrl.height,
-                parentUrl: parentUrl ?? fallbackParent,
-              },
-            ];
-          });
-          setEditSelectedId(withUrl.id);
-          setEditCompareOpen(true);
-        } else if (withUrl.appGroup === "upscale" || withUrl.appGroup === "image-upscale") {
-          setUpscaleResult(withUrl);
-          setUpscaleCompareOpen(true);
-        } else if (withUrl.appGroup === "image-outpaint") {
-          setOutpaintResult(withUrl);
-        }
-      } else if (ev.type === "output.updated") {
-        const updated = ev.payload as OutputArtifact;
-        const withUrl: OutputArtifact = { ...updated, url: `/api/outputs/${updated.id}/file` };
-        setOutputs((prev) => prev.map((o) => (o.id === updated.id ? withUrl : o)));
-        setPreviewState((prev) =>
-          prev
-            ? {
-                output: prev.output.id === updated.id ? withUrl : prev.output,
-                list: prev.list.map((o) => (o.id === updated.id ? withUrl : o)),
-              }
-            : prev,
-        );
-      } else if (ev.type === "output.deleted") {
-        const deletedId = (ev.payload as { id: string }).id;
-        setOutputs((prev) => prev.filter((o) => o.id !== deletedId));
-        setPreviewState((prev) => {
-          if (!prev) return null;
-          const nextList = prev.list.filter((o) => o.id !== deletedId);
-          if (prev.output.id !== deletedId) return { ...prev, list: nextList };
-          return null;
-        });
-      } else if (ev.type === "download.updated") {
-        const task = ev.payload as DownloadTask;
-        setDownloads((prev) => {
-          const exists = prev.some((d) => d.id === task.id);
-          if (!exists) return [task, ...prev];
-          return prev.map((d) => (d.id === task.id ? task : d));
-        });
-        if (task.status === "succeeded") {
-          refreshLoras();
-        }
-      } else if (ev.type === "prompts.updated") {
-        refreshPrompts();
-      } else if (ev.type === "recipes.updated") {
-        refreshRecipes();
-      } else if (ev.type === "apps.updated") {
-        refreshApps();
-      } else if (ev.type === "comfy.status") {
-        const online = Boolean((ev.payload as { online: boolean }).online);
-        setHealth((prev) => (prev ? { ...prev, comfy: { ...prev.comfy, online } } : prev));
-      }
-    }, () => {
-      // Re-sync after SSE reconnect so no job stays visually frozen on a missed event
-      Promise.all([api.jobs(80), api.outputs({ limit: 300 })])
-        .then(([jobsRes, outputsRes]) => {
-          if (!mounted) return;
-          setJobs(jobsRes.jobs);
-          setOutputs(outputsRes.outputs);
-        })
-        .catch(() => {});
-    });
-
-    return () => {
-      mounted = false;
-      unsubscribe();
-    };
-  }, [showError, refreshLoras, refreshPrompts, refreshRecipes, refreshApps]);
 
   const appsById = useMemo(() => {
     const map: Record<string, StudioApp> = {};
@@ -313,18 +113,115 @@ export function App() {
   }, [apps]);
 
   const availableGroups = useMemo(() => new Set(apps.map((a) => a.group)), [apps]);
-
   const activeGroup = isGroupView(activeView) ? activeView : "image-gen";
-
-  const siblingApps = useMemo(() => {
-    return sortAppsInGroup(apps.filter((a) => a.group === activeGroup));
-  }, [apps, activeGroup]);
+  const siblingApps = useMemo(() => sortAppsInGroup(apps.filter((a) => a.group === activeGroup)), [apps, activeGroup]);
 
   const activeApp = useMemo(() => {
     const candidate = appsById[activeAppId];
     if (candidate && candidate.group === activeGroup) return candidate;
     return siblingApps[0];
   }, [appsById, activeAppId, activeGroup, siblingApps]);
+
+  const edit = useEditWorkspace({
+    apps,
+    setValuesByApp,
+    setDraftByApp,
+    setActiveView,
+    setActiveAppId,
+    clearPreview,
+    showError,
+  });
+
+  const mediaWs = useUpscaleOutpaint({
+    apps,
+    activeView,
+    activeApp,
+    setActiveView,
+    setActiveAppId,
+    setValuesByApp,
+    clearPreview,
+    showError,
+  });
+
+  useStudioEvents({
+    onBootstrap: (data) => {
+      setHealth(data.health);
+      setApps(data.apps);
+      setJobs(data.jobs);
+      setOutputs(data.outputs);
+      setDownloads(data.downloads);
+      setPrompts(data.prompts);
+      setRecipes(data.recipes);
+      setGlobalRefMaxMp(data.refMaxMp);
+      setAppCovers(data.appCovers);
+      setLlmConfigured(data.llmConfigured);
+      const first =
+        pickPreferredApp(data.apps, (a) => a.group === "image-gen") ??
+        sortAppsInGroup(data.apps)[0];
+      if (first) {
+        setActiveAppId(first.id);
+        setValuesByApp({ [first.id]: defaultsForApp(first) });
+      }
+    },
+    onLorasLoaded: setLoras,
+    onJobUpdated: (updated) => {
+      setJobs((prev) =>
+        prev.some((j) => j.id === updated.id)
+          ? prev.map((j) => (j.id === updated.id ? updated : j))
+          : [updated, ...prev],
+      );
+    },
+    onJobRemoved: (id) => setJobs((prev) => prev.filter((j) => j.id !== id)),
+    onOutputCreated: (withUrl) => {
+      setOutputs((prev) => (prev.some((o) => o.id === withUrl.id) ? prev : [withUrl, ...prev]));
+      setPreviewState((prev) => (prev ? { ...prev, list: [withUrl, ...prev.list] } : prev));
+      if (withUrl.appGroup === "image-edit") {
+        edit.appendEditOutput(withUrl);
+      } else if (withUrl.appGroup === "upscale" || withUrl.appGroup === "image-upscale") {
+        mediaWs.setUpscaleResult(withUrl);
+        mediaWs.setUpscaleCompareOpen(true);
+      } else if (withUrl.appGroup === "image-outpaint") {
+        mediaWs.setOutpaintResult(withUrl);
+      }
+    },
+    onOutputUpdated: (withUrl) => {
+      setOutputs((prev) => prev.map((o) => (o.id === withUrl.id ? withUrl : o)));
+      setPreviewState((prev) =>
+        prev
+          ? {
+              output: prev.output.id === withUrl.id ? withUrl : prev.output,
+              list: prev.list.map((o) => (o.id === withUrl.id ? withUrl : o)),
+            }
+          : prev,
+      );
+    },
+    onOutputDeleted: (deletedId) => {
+      setOutputs((prev) => prev.filter((o) => o.id !== deletedId));
+      setPreviewState((prev) => {
+        if (!prev) return null;
+        const nextList = prev.list.filter((o) => o.id !== deletedId);
+        return prev.output.id !== deletedId ? { ...prev, list: nextList } : null;
+      });
+    },
+    onDownloadUpdated: (task) => {
+      setDownloads((prev) =>
+        prev.some((d) => d.id === task.id)
+          ? prev.map((d) => (d.id === task.id ? task : d))
+          : [task, ...prev],
+      );
+      if (task.status === "succeeded") refreshLoras();
+    },
+    onPromptsUpdated: refreshPrompts,
+    onRecipesUpdated: refreshRecipes,
+    onAppsUpdated: refreshApps,
+    onComfyStatus: (online) =>
+      setHealth((prev) => (prev ? { ...prev, comfy: { ...prev.comfy, online } } : prev)),
+    onResync: (nextJobs, nextOutputs) => {
+      setJobs(nextJobs);
+      setOutputs(nextOutputs);
+    },
+    onError: showError,
+  });
 
   const activeAppExt = useMemo(() => getAppUIExtension(activeApp?.id), [activeApp?.id]);
   const isWorkspaceExtActive =
@@ -343,33 +240,59 @@ export function App() {
     (isWorkspaceExtActive && activeApp?.extension?.layout === "bespoke") ||
     hideComposerForExt;
 
-  const currentValues = activeApp
-    ? (valuesByApp[activeApp.id] ?? defaultsForApp(activeApp))
-    : {};
-
-  const visibleOutputs = useMemo(
-    () => outputs.filter((o) => o.appGroup === activeGroup),
-    [outputs, activeGroup],
-  );
-
+  const currentValues = activeApp ? (valuesByApp[activeApp.id] ?? defaultsForApp(activeApp)) : {};
+  const visibleOutputs = useMemo(() => outputs.filter((o) => o.appGroup === activeGroup), [outputs, activeGroup]);
   const visibleActiveJobs = useMemo(
     () => jobs.filter((j) => (j.status === "running" || j.status === "queued") && j.appGroup === activeGroup),
     [jobs, activeGroup],
   );
-
   const allActiveJobs = useMemo(
     () => jobs.filter((j) => j.status === "running" || j.status === "queued"),
     [jobs],
   );
-
   const failedJobs = useMemo(
     () => jobs.filter((j) => j.status === "failed" && j.appGroup === activeGroup).slice(0, 4),
     [jobs, activeGroup],
   );
 
+  // Measure real floating composer height so workspaces never get covered
+  useEffect(() => {
+    const updateReserve = () => {
+      const wrap = document.querySelector(".composer-wrap") as HTMLElement | null;
+      if (!wrap) {
+        document.documentElement.style.setProperty("--composer-reserve", "112px");
+        return;
+      }
+      const rect = wrap.getBoundingClientRect();
+      const reserve = Math.max(108, Math.ceil(window.innerHeight - rect.top + 18));
+      document.documentElement.style.setProperty("--composer-reserve", `${reserve}px`);
+    };
+    updateReserve();
+    const wrap = document.querySelector(".composer-wrap") as HTMLElement | null;
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateReserve) : null;
+    if (wrap && ro) ro.observe(wrap);
+    window.addEventListener("resize", updateReserve);
+    const t = window.setTimeout(updateReserve, 80);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", updateReserve);
+      window.clearTimeout(t);
+    };
+  }, [activeView, activeAppId, currentValues.prompt, currentValues.media_refs]);
+
   const triggerRefineFlash = () => {
     setRefineFlash(true);
     setTimeout(() => setRefineFlash(false), 680);
+  };
+
+  const rememberGroupMedia = (app: StudioApp, refs: MediaRef[]) => {
+    if (refs.length > 0 && (app.has_media_refs || app.has_keyframes)) {
+      lastMediaByGroupRef.current[app.group] = refs;
+      lastMediaSourceAppByGroupRef.current[app.group] = app;
+    } else if (refs.length === 0 && (app.has_media_refs || app.has_keyframes)) {
+      delete lastMediaByGroupRef.current[app.group];
+      delete lastMediaSourceAppByGroupRef.current[app.group];
+    }
   };
 
   const handleSelectView = (view: ActiveView) => {
@@ -398,16 +321,6 @@ export function App() {
     }));
   };
 
-  const rememberGroupMedia = (app: StudioApp, refs: MediaRef[]) => {
-    if (refs.length > 0 && (app.has_media_refs || app.has_keyframes)) {
-      lastMediaByGroupRef.current[app.group] = refs;
-      lastMediaSourceAppByGroupRef.current[app.group] = app;
-    } else if (refs.length === 0 && (app.has_media_refs || app.has_keyframes)) {
-      delete lastMediaByGroupRef.current[app.group];
-      delete lastMediaSourceAppByGroupRef.current[app.group];
-    }
-  };
-
   const handleParamChange = (key: string, value: unknown) => {
     if (!activeApp) return;
     if (key === "media_refs" && Array.isArray(value)) {
@@ -427,10 +340,7 @@ export function App() {
     }
     setValuesByApp((prev) => ({
       ...prev,
-      [activeApp.id]: {
-        ...(prev[activeApp.id] ?? defaultsForApp(activeApp)),
-        [key]: value,
-      },
+      [activeApp.id]: { ...(prev[activeApp.id] ?? defaultsForApp(activeApp)), [key]: value },
     }));
   };
 
@@ -441,47 +351,26 @@ export function App() {
     setActiveAppId(nextId);
     setValuesByApp((prev) => {
       const curVals = activeApp ? prev[activeApp.id] : undefined;
-      const curHasMedia =
-        Array.isArray(curVals?.media_refs) && (curVals!.media_refs as MediaRef[]).length > 0;
-      const curRefs = curHasMedia ? (curVals!.media_refs as MediaRef[]) : [];
-      if (activeApp && curRefs.length > 0) {
-        rememberGroupMedia(activeApp, curRefs);
-      }
+      const curRefs = Array.isArray(curVals?.media_refs) ? (curVals!.media_refs as MediaRef[]) : [];
+      if (activeApp && curRefs.length > 0) rememberGroupMedia(activeApp, curRefs);
 
-      // If coming from a non-media app (e.g. T2V) into I2V/Ref2VA, recover last media attached in this group.
       const fallbackSrcApp = lastMediaSourceAppByGroupRef.current[nextApp.group];
       const fallbackRefs = lastMediaByGroupRef.current[nextApp.group];
       let transferred = transferDraft(activeApp, curVals, nextApp, prev[nextId]);
       const nextSupportsMedia = nextApp.has_media_refs || nextApp.has_keyframes;
       const activeHasMediaParam = Boolean(activeApp?.params.some((p) => p.draft_key === "media_refs"));
-      if (
-        nextSupportsMedia &&
-        !activeHasMediaParam &&
-        fallbackSrcApp &&
-        fallbackRefs &&
-        fallbackRefs.length > 0
-      ) {
-        const recovered = transferDraft(
-          fallbackSrcApp,
-          { media_refs: fallbackRefs },
-          nextApp,
-          transferred,
-        );
-        transferred = recovered;
+      if (nextSupportsMedia && !activeHasMediaParam && fallbackSrcApp && fallbackRefs?.length) {
+        transferred = transferDraft(fallbackSrcApp, { media_refs: fallbackRefs }, nextApp, transferred);
       }
       if (Array.isArray(transferred.media_refs) && transferred.media_refs.length > 0) {
         rememberGroupMedia(nextApp, transferred.media_refs as MediaRef[]);
       }
-      return {
-        ...prev,
-        [nextId]: transferred,
-      };
+      return { ...prev, [nextId]: transferred };
     });
-    if (activeApp && activeApp.modules.some((m) => m.kind === "prompt") && nextApp.modules.some((m) => m.kind === "prompt")) {
+    if (activeApp?.modules.some((m) => m.kind === "prompt") && nextApp.modules.some((m) => m.kind === "prompt")) {
       setPromptPresetsByApp((prev) => {
         const incoming = prev[activeApp.id];
-        if (!incoming) return prev;
-        return { ...prev, [nextId]: incoming };
+        return incoming ? { ...prev, [nextId]: incoming } : prev;
       });
     }
   };
@@ -494,172 +383,11 @@ export function App() {
         const current = prev[activeApp.id] ?? defaultsForApp(activeApp);
         const mod = activeApp.modules.find((m) => m.kind === "media_refs");
         const maxRefs = typeof mod?.options?.max === "number" ? mod.options.max : 4;
-        const existing = Array.isArray(current.media_refs)
-          ? (current.media_refs as MediaRef[])
-          : [];
+        const existing = Array.isArray(current.media_refs) ? (current.media_refs as MediaRef[]) : [];
         const nextRefs = [...existing.slice(0, Math.max(0, maxRefs - 1)), upload];
         rememberGroupMedia(activeApp, nextRefs);
-        return {
-          ...prev,
-          [activeApp.id]: {
-            ...current,
-            media_refs: nextRefs,
-          },
-        };
+        return { ...prev, [activeApp.id]: { ...current, media_refs: nextRefs } };
       });
-    } catch (err) {
-      showError(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  const activeEditItem = useMemo(() => {
-    if (editHistory.length === 0) return null;
-    return editHistory.find((h) => h.id === editSelectedId) ?? editHistory[editHistory.length - 1];
-  }, [editHistory, editSelectedId]);
-
-  const activeEditBaseRef: MediaRef | null = useMemo(() => {
-    if (!activeEditItem) return null;
-    // Keep logical mention id pinned to activeEditItem.id so chips never flicker to "ref" when uploadRef materializes
-    return {
-      id: activeEditItem.id,
-      fileName: activeEditItem.uploadRef?.fileName ?? activeEditItem.fileName,
-      mimeType: activeEditItem.uploadRef?.mimeType ?? activeEditItem.mimeType,
-      width: activeEditItem.uploadRef?.width ?? activeEditItem.width,
-      height: activeEditItem.uploadRef?.height ?? activeEditItem.height,
-      role: "source",
-      url: activeEditItem.url,
-    };
-  }, [activeEditItem]);
-
-  // Keep prompt source mentions pointing at the active history item when switching Base/#1/#2
-  useEffect(() => {
-    const nextId = activeEditItem?.id ?? null;
-    const prevId = prevActiveEditIdRef.current;
-    prevActiveEditIdRef.current = nextId;
-    if (!nextId || !prevId || prevId === nextId) return;
-    const oldToken = `[[ref:${prevId}]]`;
-    const newToken = `[[ref:${nextId}]]`;
-    const editIds = apps.filter((a) => a.group === "image-edit").map((a) => a.id);
-    if (editIds.length === 0) return;
-    setValuesByApp((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      for (const id of editIds) {
-        const entry = next[id];
-        const prompt = typeof entry?.prompt === "string" ? entry.prompt : "";
-        if (prompt.includes(oldToken)) {
-          next[id] = { ...entry, prompt: prompt.replaceAll(oldToken, newToken) };
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-    setDraftByApp((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      for (const id of editIds) {
-        const entry = next[id];
-        if (!entry) continue;
-        if (entry.draft.includes(oldToken) || entry.refined.includes(oldToken)) {
-          next[id] = {
-            draft: entry.draft.replaceAll(oldToken, newToken),
-            refined: entry.refined.replaceAll(oldToken, newToken),
-          };
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [activeEditItem?.id, apps]);
-
-  const resetEditDraftForApps = useCallback((appsList: StudioApp[]) => {
-    const editIds = appsList.filter((a) => a.group === "image-edit").map((a) => a.id);
-    if (editIds.length === 0) return;
-    setValuesByApp((prev) => {
-      const next = { ...prev };
-      for (const id of editIds) {
-        const app = appsList.find((a) => a.id === id);
-        const cur = next[id] ?? (app ? defaultsForApp(app) : {});
-        next[id] = { ...cur, prompt: "", media_refs: [] };
-      }
-      return next;
-    });
-    setDraftByApp((prev) => {
-      const next = { ...prev };
-      for (const id of editIds) delete next[id];
-      return next;
-    });
-  }, []);
-
-  const startEditSessionWithUpload = (upload: MediaRef, options?: { clearDraft?: boolean }) => {
-    const sourceRef: MediaRef = { ...upload, role: "source" };
-    setEditHistory([
-      {
-        id: upload.id,
-        kind: "initial",
-        label: "Base",
-        url: upload.url ?? `/api/uploads/${upload.id}/file`,
-        fileName: upload.fileName,
-        mimeType: upload.mimeType,
-        uploadRef: sourceRef,
-        width: upload.width,
-        height: upload.height,
-      },
-    ]);
-    setEditSelectedId(upload.id);
-    prevActiveEditIdRef.current = upload.id;
-    setEditCompareOpen(false);
-    setEditHasMask(false);
-    setEditPendingMaskUrl(null);
-    if (options?.clearDraft !== false) {
-      resetEditDraftForApps(apps);
-    }
-  };
-
-  const clearEditSession = () => {
-    setEditHistory([]);
-    setEditSelectedId(null);
-    setEditCompareOpen(false);
-    setEditHasMask(false);
-    setEditPendingMaskUrl(null);
-    resetEditDraftForApps(apps);
-  };
-
-  const ensureEditItemUploadRef = async (item: EditHistoryItem): Promise<MediaRef> => {
-    if (item.uploadRef) return { ...item.uploadRef, role: "source" };
-    const res = await fetch(item.url);
-    const blob = await res.blob();
-    const { upload } = await api.uploadFile(blob, item.fileName, item.mimeType);
-    const sourceRef: MediaRef = { ...upload, role: "source" };
-    setEditHistory((prev) =>
-      prev.map((h) => (h.id === item.id ? { ...h, uploadRef: sourceRef } : h)),
-    );
-    return sourceRef;
-  };
-
-  const handleEditOutput = async (output: OutputArtifact) => {
-    const editApp = apps.find((a) => a.group === "image-edit");
-    if (!editApp) {
-      showError("Nenhum app de edição está ativo.");
-      return;
-    }
-    try {
-      const res = await fetch(output.url);
-      const blob = await res.blob();
-      const { upload } = await api.uploadFile(blob, output.fileName, output.mimeType);
-      setPreviewState(null);
-      startEditSessionWithUpload(upload, { clearDraft: true });
-      setActiveView("image-edit");
-      setActiveAppId(editApp.id);
-    } catch (err) {
-      showError(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  const handleUploadEditSource = async (file: File) => {
-    try {
-      const { upload } = await api.uploadFile(file, file.name, file.type || "image/png");
-      startEditSessionWithUpload(upload);
     } catch (err) {
       showError(err instanceof Error ? err.message : String(err));
     }
@@ -673,85 +401,19 @@ export function App() {
       setValuesByApp((prev) => {
         const base = prev[activeApp.id] ?? defaultsForApp(activeApp);
         const existing = Array.isArray(base.media_refs) ? (base.media_refs as MediaRef[]) : [];
-        const withoutRole = existing.filter((r) => r.role !== role);
-        const nextRefs = [...withoutRole, tagged];
+        const nextRefs = [...existing.filter((r) => r.role !== role), tagged];
         rememberGroupMedia(activeApp, nextRefs);
-        return {
-          ...prev,
-          [activeApp.id]: {
-            ...base,
-            media_refs: nextRefs,
-          },
-        };
+        return { ...prev, [activeApp.id]: { ...base, media_refs: nextRefs } };
       });
     } catch (err) {
       showError(err instanceof Error ? err.message : String(err));
     }
   };
 
-  const refreshLatents = useCallback(() => {
-    api.latents().then(setLatentCatalog).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (activeView === "upscale") refreshLatents();
-  }, [activeView, refreshLatents]);
-
-  // Measure real floating composer height so workspaces (especially Upscale timeline) never get covered
-  useEffect(() => {
-    const updateReserve = () => {
-      const wrap = document.querySelector(".composer-wrap") as HTMLElement | null;
-      if (!wrap) {
-        document.documentElement.style.setProperty("--composer-reserve", "112px");
-        return;
-      }
-      const rect = wrap.getBoundingClientRect();
-      const reserve = Math.max(108, Math.ceil(window.innerHeight - rect.top + 18));
-      document.documentElement.style.setProperty("--composer-reserve", `${reserve}px`);
-    };
-    updateReserve();
-    const wrap = document.querySelector(".composer-wrap") as HTMLElement | null;
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateReserve) : null;
-    if (wrap && ro) ro.observe(wrap);
-    window.addEventListener("resize", updateReserve);
-    const t = window.setTimeout(updateReserve, 80);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener("resize", updateReserve);
-      window.clearTimeout(t);
-    };
-  }, [activeView, activeAppId, currentValues.prompt, currentValues.media_refs]);
-
-  const handlePickUploadEditSource = (upload: MediaRef) => {
-    startEditSessionWithUpload(upload, { clearDraft: true });
-    setActiveView("image-edit");
-  };
-
-  const handlePickUploadUpscaleVideo = (upload: MediaRef) => {
-    setUpscaleSource({
-      kind: "video",
-      id: upload.id,
-      label: upload.fileName,
-      videoUrl: upload.url ?? `/api/uploads/${upload.id}/file`,
-      fileName: upload.fileName,
-      mimeType: upload.mimeType,
-      width: upload.width,
-      height: upload.height,
-    });
-    setUpscaleResult(null);
-    if (activeApp && activeApp.has_upscale_latent) {
-      const videoUpApp = pickPreferredApp(apps, (a) => Boolean(a.has_upscale_video));
-      if (videoUpApp) setActiveAppId(videoUpApp.id);
-    }
-  };
-
   const handleSetAppCover = async (output: OutputArtifact) => {
     const next = { ...appCovers };
-    if (next[output.appId] === output.id) {
-      delete next[output.appId];
-    } else {
-      next[output.appId] = output.id;
-    }
+    if (next[output.appId] === output.id) delete next[output.appId];
+    else next[output.appId] = output.id;
     setAppCovers(next);
     try {
       const res = await api.saveSettings({ appCovers: next });
@@ -761,319 +423,23 @@ export function App() {
     }
   };
 
-  const handleUploadUpscaleVideo = async (file: File) => {
-    try {
-      const { upload } = await api.uploadFile(file, file.name, file.type || "video/mp4");
-      setUpscaleSource({
-        kind: "video",
-        id: upload.id,
-        label: file.name,
-        videoUrl: upload.url ?? `/api/uploads/${upload.id}/file`,
-        fileName: upload.fileName,
-        mimeType: upload.mimeType,
-        width: upload.width,
-        height: upload.height,
-        uploadFile: file,
-      });
-      setUpscaleResult(null);
-      if (activeApp && activeApp.has_upscale_latent) {
-        const videoUpApp = pickPreferredApp(apps, (a) => Boolean(a.has_upscale_video));
-        if (videoUpApp) setActiveAppId(videoUpApp.id);
-      }
-    } catch (err) {
-      showError(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  const handlePickUploadUpscaleImage = (upload: MediaRef) => {
-    setUpscaleSource({
-      kind: "image",
-      id: upload.id,
-      label: upload.fileName,
-      imageUrl: upload.url ?? `/api/uploads/${upload.id}/file`,
-      fileName: upload.fileName,
-      mimeType: upload.mimeType,
-      width: upload.width,
-      height: upload.height,
-    });
-    setUpscaleResult(null);
-    if (activeApp && !activeApp.has_upscale_image) {
-      const imgUpApp = pickPreferredApp(apps, (a) => Boolean(a.has_upscale_image));
-      if (imgUpApp) setActiveAppId(imgUpApp.id);
-    }
-  };
-
-  const handleUploadUpscaleImage = async (file: File) => {
-    try {
-      const { upload } = await api.uploadFile(file, file.name, file.type || "image/png");
-      setUpscaleSource({
-        kind: "image",
-        id: upload.id,
-        label: file.name,
-        imageUrl: upload.url ?? `/api/uploads/${upload.id}/file`,
-        fileName: upload.fileName,
-        mimeType: upload.mimeType,
-        width: upload.width,
-        height: upload.height,
-        uploadFile: file,
-      });
-      setUpscaleResult(null);
-      if (activeApp && !activeApp.has_upscale_image) {
-        const imgUpApp = pickPreferredApp(apps, (a) => Boolean(a.has_upscale_image));
-        if (imgUpApp) setActiveAppId(imgUpApp.id);
-      }
-    } catch (err) {
-      showError(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  const handleSendToUpscale = async (output: OutputArtifact, mode: "video" | "latent" | "image") => {
-    setPreviewState(null);
-    setUpscaleResult(null);
-    if (mode === "image") {
-      try {
-        const res = await fetch(output.url);
-        const blob = await res.blob();
-        const { upload } = await api.uploadFile(blob, output.fileName, output.mimeType || "image/png");
-        setUpscaleSource({
-          kind: "image",
-          id: upload.id,
-          label: output.fileName,
-          imageUrl: output.url,
-          fileName: upload.fileName,
-          mimeType: upload.mimeType,
-          width: output.width,
-          height: output.height,
-        });
-        const imgApp =
-          (activeApp?.group === "image-upscale" ? activeApp : undefined) ??
-          pickPreferredApp(apps, (a) => Boolean(a.has_upscale_image));
-        if (imgApp) setActiveAppId(imgApp.id);
-        setActiveView("image-upscale");
-      } catch (err) {
-        showError(err instanceof Error ? err.message : String(err));
-      }
-      return;
-    }
-    if (mode === "latent" && output.latentRef) {
-      setUpscaleSource({
-        kind: "latent",
-        id: output.id,
-        label: output.latentRef,
-        latentRef: output.latentRef,
-        videoUrl: output.url,
-        width: output.width,
-        height: output.height,
-      });
-      const latApp =
-        (activeApp?.has_upscale_latent ? activeApp : undefined) ??
-        pickPreferredApp(apps, (a) => Boolean(a.has_upscale_latent));
-      if (latApp) {
-        setActiveAppId(latApp.id);
-        setValuesByApp((prev) => ({
-          ...prev,
-          [latApp.id]: { ...(prev[latApp.id] ?? defaultsForApp(latApp)), latent_ref: output.latentRef },
-        }));
-      }
-      setActiveView("upscale");
-      return;
-    }
-    try {
-      const res = await fetch(output.url);
-      const blob = await res.blob();
-      const { upload } = await api.uploadFile(blob, output.fileName, output.mimeType);
-      setUpscaleSource({
-        kind: "video",
-        id: upload.id,
-        label: output.fileName,
-        videoUrl: output.url,
-        fileName: upload.fileName,
-        mimeType: upload.mimeType,
-        width: output.width,
-        height: output.height,
-      });
-      const vidApp =
-        (activeApp?.has_upscale_video ? activeApp : undefined) ??
-        pickPreferredApp(apps, (a) => Boolean(a.has_upscale_video));
-      if (vidApp) setActiveAppId(vidApp.id);
-      setActiveView("upscale");
-    } catch (err) {
-      showError(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  const handlePickLatentEntry = (entry: StudioLatentEntry) => {
-    setUpscaleSource({
-      kind: "latent",
-      id: entry.outputId,
-      label: entry.latentRef,
-      latentRef: entry.latentRef,
-      videoUrl: entry.videoUrl,
-      width: entry.width,
-      height: entry.height,
-    });
-    setUpscaleResult(null);
-    if (activeApp?.has_upscale_latent) {
-      handleParamChange("latent_ref", entry.latentRef);
-    }
-  };
-
-  const handlePickComfyLatent = (latentRef: string) => {
-    setUpscaleSource({
-      kind: "latent",
-      id: latentRef,
-      label: latentRef,
-      latentRef,
-    });
-    setUpscaleResult(null);
-    if (activeApp?.has_upscale_latent) {
-      handleParamChange("latent_ref", latentRef);
-    }
-  };
-
-  const applyOutpaintAspect = (targetRatio: number) => {
-    if (!outpaintSource) return;
-    const deg = Math.abs(outpaintPads.rotateDeg);
-    const rad = (deg * Math.PI) / 180;
-    const rotW = deg < 0.01
-      ? outpaintSource.width
-      : Math.ceil(outpaintSource.width * Math.cos(rad) + outpaintSource.height * Math.sin(rad));
-    const rotH = deg < 0.01
-      ? outpaintSource.height
-      : Math.ceil(outpaintSource.width * Math.sin(rad) + outpaintSource.height * Math.cos(rad));
-    const curRatio = rotW / rotH;
-    let targetW = rotW;
-    let targetH = rotH;
-    if (targetRatio > curRatio) {
-      targetW = Math.ceil(rotH * targetRatio);
-    } else {
-      targetH = Math.ceil(rotW / targetRatio);
-    }
-    const extraX = Math.max(0, targetW - rotW);
-    const extraY = Math.max(0, targetH - rotH);
-    const left = Math.round(extraX / 2);
-    const top = Math.round(extraY / 2);
-    setOutpaintPads((prev) => ({
-      ...prev,
-      padLeft: left,
-      padRight: extraX - left,
-      padTop: top,
-      padBottom: extraY - top,
-    }));
-    setOutpaintResult(null);
-  };
-
-  const applyOutpaintUniformPct = (pct: number) => {
-    if (!outpaintSource) return;
-    const frac = Math.max(0, pct) / 100;
-    const addX = Math.round(outpaintSource.width * frac * 0.5);
-    const addY = Math.round(outpaintSource.height * frac * 0.5);
-    setOutpaintPads((prev) => ({
-      ...prev,
-      padLeft: addX,
-      padRight: addX,
-      padTop: addY,
-      padBottom: addY,
-    }));
-    setOutpaintResult(null);
-  };
-
-  const resetOutpaintFrame = () => {
-    setOutpaintPads({ padLeft: 0, padRight: 0, padTop: 0, padBottom: 0, rotateDeg: 0 });
-    setOutpaintResult(null);
-  };
-
-  const loadOutpaintDims = (url: string, fallbackW = 1024, fallbackH = 1024) =>
-    new Promise<{ width: number; height: number }>((resolve) => {
-      const img = new Image();
-      img.onload = () => resolve({ width: img.naturalWidth || fallbackW, height: img.naturalHeight || fallbackH });
-      img.onerror = () => resolve({ width: fallbackW, height: fallbackH });
-      img.src = url;
-    });
-
-  const handleUploadOutpaintImage = async (file: File) => {
-    try {
-      const { upload } = await api.uploadFile(file, file.name, file.type || "image/png");
-      const url = upload.url ?? `/api/uploads/${upload.id}/file`;
-      const dims = upload.width && upload.height ? { width: upload.width, height: upload.height } : await loadOutpaintDims(url);
-      setOutpaintSource({
-        id: upload.id,
-        label: upload.fileName,
-        imageUrl: url,
-        fileName: upload.fileName,
-        mimeType: upload.mimeType,
-        width: dims.width,
-        height: dims.height,
-      });
-      resetOutpaintFrame();
-    } catch (err) {
-      showError(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  const handlePickUploadOutpaintImage = async (upload: MediaRef) => {
-    const url = upload.url ?? `/api/uploads/${upload.id}/file`;
-    const dims = upload.width && upload.height ? { width: upload.width, height: upload.height } : await loadOutpaintDims(url);
-    setOutpaintSource({
-      id: upload.id,
-      label: upload.fileName,
-      imageUrl: url,
-      fileName: upload.fileName,
-      mimeType: upload.mimeType,
-      width: dims.width,
-      height: dims.height,
-    });
-    resetOutpaintFrame();
-  };
-
-  const handleSendToOutpaint = async (output: OutputArtifact) => {
-    setPreviewState(null);
-    try {
-      const res = await fetch(output.url);
-      const blob = await res.blob();
-      const { upload } = await api.uploadFile(blob, output.fileName, output.mimeType || "image/png");
-      const dims =
-        output.width && output.height
-          ? { width: output.width, height: output.height }
-          : await loadOutpaintDims(output.url);
-      setOutpaintSource({
-        id: upload.id,
-        label: output.fileName,
-        imageUrl: output.url,
-        fileName: upload.fileName,
-        mimeType: upload.mimeType,
-        width: dims.width,
-        height: dims.height,
-      });
-      resetOutpaintFrame();
-      const outApp = pickPreferredApp(apps, (a) => Boolean(a.has_outpaint));
-      if (outApp) setActiveAppId(outApp.id);
-      setActiveView("image-outpaint");
-    } catch (err) {
-      showError(err instanceof Error ? err.message : String(err));
-    }
-  };
-
   const handleClearAll = () => {
     if (!activeApp) return;
     if (activeApp.group === "image-edit") {
-      clearEditSession();
+      edit.clearEditSession();
       return;
     }
     if (activeApp.group === "image-outpaint") {
-      setOutpaintSource(null);
-      resetOutpaintFrame();
+      mediaWs.setOutpaintSource(null);
+      mediaWs.resetOutpaintFrame();
       return;
     }
     if (activeApp.group === "upscale" || activeApp.group === "image-upscale") {
-      setUpscaleSource(null);
-      setUpscaleResult(null);
+      mediaWs.setUpscaleSource(null);
+      mediaWs.setUpscaleResult(null);
       return;
     }
-    setValuesByApp((prev) => ({
-      ...prev,
-      [activeApp.id]: defaultsForApp(activeApp),
-    }));
+    setValuesByApp((prev) => ({ ...prev, [activeApp.id]: defaultsForApp(activeApp) }));
     setPromptPresetsByApp((prev) => ({ ...prev, [activeApp.id]: [] }));
     rememberGroupMedia(activeApp, []);
     setDraftByApp((prev) => {
@@ -1082,10 +448,6 @@ export function App() {
       delete next[activeApp.id];
       return next;
     });
-  };
-
-  const handleCaptureFrame = async (output: OutputArtifact, blob: Blob, label: string) => {
-    await api.extractVideoFrame(output.id, blob, label);
   };
 
   const handleUseIn = async (
@@ -1107,7 +469,7 @@ export function App() {
       const { upload } = await api.uploadFile(blob, output.fileName, output.mimeType);
       setPreviewState(null);
       if (targetApp.group === "image-edit") {
-        startEditSessionWithUpload(upload, { clearDraft: true });
+        edit.startEditSessionWithUpload(upload, { clearDraft: true });
       }
       setActiveView(targetApp.group);
       setActiveAppId(targetApp.id);
@@ -1137,27 +499,20 @@ export function App() {
     }
   };
 
-  const handleOpenJob = (job: JobRecord) => {
-    setActiveView(job.appGroup);
-    if (appsById[job.appId]) {
-      setActiveAppId(job.appId);
-    }
-  };
-
   const resolveRequestMediaRefs = async (
     targetApp: StudioApp,
     values: Record<string, unknown>,
     options: { allowMask: boolean },
   ): Promise<{ mediaRefs: MediaRef[]; baseUrl?: string; rewritePrompt: (prompt: string) => string }> => {
     const rawRefs = Array.isArray(values.media_refs) ? (values.media_refs as MediaRef[]) : [];
-    if (targetApp.group !== "image-edit" || !activeEditItem) {
+    if (targetApp.group !== "image-edit" || !edit.activeEditItem) {
       return { mediaRefs: rawRefs, rewritePrompt: (p) => p };
     }
-    const sourceRef = await ensureEditItemUploadRef(activeEditItem);
+    const sourceRef = await edit.ensureEditItemUploadRef(edit.activeEditItem);
     const extraRefs = rawRefs.filter((r) => r.role !== "source" && r.role !== "mask");
     const extraIds = new Set(extraRefs.map((r) => r.id));
-    const sourceAliases = new Set<string>([activeEditItem.id]);
-    for (const h of editHistory) {
+    const sourceAliases = new Set<string>([edit.activeEditItem.id]);
+    for (const h of edit.editHistory) {
       if (!extraIds.has(h.id)) sourceAliases.add(h.id);
       if (h.uploadRef?.id && !extraIds.has(h.uploadRef.id)) sourceAliases.add(h.uploadRef.id);
     }
@@ -1171,8 +526,8 @@ export function App() {
       return out;
     };
     let maskRef: MediaRef | null = null;
-    if (options.allowMask && editHasMask && maskCanvasRef.current) {
-      const blob = await maskCanvasRef.current.exportMaskBlob();
+    if (options.allowMask && edit.editHasMask && edit.maskCanvasRef.current) {
+      const blob = await edit.maskCanvasRef.current.exportMaskBlob();
       if (blob) {
         const { upload } = await api.uploadFile(blob, `mask_${Date.now()}.png`, "image/png");
         maskRef = { ...upload, role: "mask" };
@@ -1180,23 +535,9 @@ export function App() {
     }
     return {
       mediaRefs: [sourceRef, ...extraRefs, ...(maskRef ? [maskRef] : [])],
-      baseUrl: activeEditItem.url,
+      baseUrl: edit.activeEditItem.url,
       rewritePrompt,
     };
-  };
-
-  const mergeStyleRefsIntoMediaRefs = (currentRefs: MediaRef[], styleRefs: MediaRef[]): MediaRef[] => {
-    const nonStyle = currentRefs.filter(
-      (r) => r.role !== "style_ref" && r.role !== "source" && r.role !== "mask",
-    );
-    const seen = new Set(nonStyle.map((r) => r.id));
-    const dedupedStyle: MediaRef[] = [];
-    for (const sr of styleRefs) {
-      if (seen.has(sr.id)) continue;
-      seen.add(sr.id);
-      dedupedStyle.push({ ...sr, role: "style_ref" });
-    }
-    return [...nonStyle, ...dedupedStyle];
   };
 
   const handleRefineNow = async () => {
@@ -1238,13 +579,9 @@ export function App() {
           },
         };
       });
-      // Reset preset stack after baking into the prompt field to prevent duplication on Generate.
-      // Any promoted style_ref images survive inside media_refs at the end of the reference strip.
       setPromptPresetsByApp((prev) => ({ ...prev, [activeApp.id]: [] }));
       setDisabledStyleRefByApp((prev) => ({ ...prev, [activeApp.id]: [] }));
-      if (res.styleRefWarnings && res.styleRefWarnings.length > 0) {
-        showError(res.styleRefWarnings.join(" "));
-      }
+      if (res.styleRefWarnings?.length) showError(res.styleRefWarnings.join(" "));
       triggerRefineFlash();
     } catch (err) {
       showError(err instanceof Error ? err.message : String(err));
@@ -1259,16 +596,16 @@ export function App() {
       const isEditMode = activeApp.group === "image-edit";
       const isUpscaleMode = activeApp.group === "upscale" || activeApp.group === "image-upscale";
       const isOutpaintMode = activeApp.group === "image-outpaint";
-      if (isEditMode && !activeEditItem) {
+      if (isEditMode && !edit.activeEditItem) {
         showError("Envie uma imagem para editar antes de gerar.");
         return;
       }
-      if (isOutpaintMode && !outpaintSource) {
+      if (isOutpaintMode && !mediaWs.outpaintSource) {
         showError("Escolha uma imagem antes de executar o outpainting.");
         return;
       }
       if (isUpscaleMode) {
-        if (!upscaleSource) {
+        if (!mediaWs.upscaleSource) {
           showError(
             activeApp.has_upscale_image
               ? "Escolha uma imagem antes de executar o upscale."
@@ -1276,59 +613,55 @@ export function App() {
           );
           return;
         }
-        if (activeApp.has_upscale_latent && !upscaleSource.latentRef) {
-          showError("Este app exige um arquivo .avlatent. Use H3 Video ou ReCaVSR para vídeos.");
+        if (activeApp.has_upscale_latent && !mediaWs.upscaleSource.latentRef) {
+          showError("Este app exige um arquivo .avlatent.");
           return;
         }
-        if (activeApp.has_upscale_image && !upscaleSource.imageUrl) {
+        if (activeApp.has_upscale_image && !mediaWs.upscaleSource.imageUrl) {
           showError("Escolha uma imagem para usar este app de upscale.");
           return;
         }
-        if (activeApp.has_upscale_video && !upscaleSource.videoUrl) {
+        if (activeApp.has_upscale_video && !mediaWs.upscaleSource.videoUrl) {
           showError("Envie um arquivo de vídeo para usar este app de upscale.");
           return;
         }
       }
 
-      const resolvedMedia = await resolveRequestMediaRefs(
-        activeApp,
-        currentValues,
-        { allowMask: true },
-      );
+      const resolvedMedia = await resolveRequestMediaRefs(activeApp, currentValues, { allowMask: true });
       let mediaRefsToSend = resolvedMedia.mediaRefs;
       const { baseUrl, rewritePrompt } = resolvedMedia;
 
-      if (isUpscaleMode && activeApp.has_upscale_video && upscaleSource) {
+      if (isUpscaleMode && activeApp.has_upscale_video && mediaWs.upscaleSource) {
         mediaRefsToSend.unshift({
-          id: upscaleSource.id,
-          fileName: upscaleSource.fileName ?? "source.mp4",
-          mimeType: upscaleSource.mimeType ?? "video/mp4",
-          width: upscaleSource.width,
-          height: upscaleSource.height,
+          id: mediaWs.upscaleSource.id,
+          fileName: mediaWs.upscaleSource.fileName ?? "source.mp4",
+          mimeType: mediaWs.upscaleSource.mimeType ?? "video/mp4",
+          width: mediaWs.upscaleSource.width,
+          height: mediaWs.upscaleSource.height,
           role: "source",
-          url: upscaleSource.videoUrl,
+          url: mediaWs.upscaleSource.videoUrl,
         });
       }
-      if (isUpscaleMode && activeApp.has_upscale_image && upscaleSource) {
+      if (isUpscaleMode && activeApp.has_upscale_image && mediaWs.upscaleSource) {
         mediaRefsToSend.unshift({
-          id: upscaleSource.id,
-          fileName: upscaleSource.fileName ?? "source.png",
-          mimeType: upscaleSource.mimeType ?? "image/png",
-          width: upscaleSource.width,
-          height: upscaleSource.height,
+          id: mediaWs.upscaleSource.id,
+          fileName: mediaWs.upscaleSource.fileName ?? "source.png",
+          mimeType: mediaWs.upscaleSource.mimeType ?? "image/png",
+          width: mediaWs.upscaleSource.width,
+          height: mediaWs.upscaleSource.height,
           role: "source",
-          url: upscaleSource.imageUrl,
+          url: mediaWs.upscaleSource.imageUrl,
         });
       }
-      if (isOutpaintMode && outpaintSource) {
+      if (isOutpaintMode && mediaWs.outpaintSource) {
         mediaRefsToSend.unshift({
-          id: outpaintSource.id,
-          fileName: outpaintSource.fileName,
-          mimeType: outpaintSource.mimeType,
-          width: outpaintSource.width,
-          height: outpaintSource.height,
+          id: mediaWs.outpaintSource.id,
+          fileName: mediaWs.outpaintSource.fileName,
+          mimeType: mediaWs.outpaintSource.mimeType,
+          width: mediaWs.outpaintSource.width,
+          height: mediaWs.outpaintSource.height,
           role: "source",
-          url: outpaintSource.imageUrl,
+          url: mediaWs.outpaintSource.imageUrl,
         });
       }
 
@@ -1336,17 +669,17 @@ export function App() {
         ...currentValues,
         ...(isOutpaintMode
           ? {
-              pad_left: outpaintPads.padLeft,
-              pad_right: outpaintPads.padRight,
-              pad_top: outpaintPads.padTop,
-              pad_bottom: outpaintPads.padBottom,
-              rotate_deg: outpaintPads.rotateDeg,
+              pad_left: mediaWs.outpaintPads.padLeft,
+              pad_right: mediaWs.outpaintPads.padRight,
+              pad_top: mediaWs.outpaintPads.padTop,
+              pad_bottom: mediaWs.outpaintPads.padBottom,
+              rotate_deg: mediaWs.outpaintPads.rotateDeg,
             }
           : {}),
         prompt: rewritePrompt(String(currentValues.prompt ?? "")),
       };
-      if (isUpscaleMode && activeApp.has_upscale_latent && upscaleSource?.latentRef) {
-        valuesToSend.latent_ref = upscaleSource.latentRef;
+      if (isUpscaleMode && activeApp.has_upscale_latent && mediaWs.upscaleSource?.latentRef) {
+        valuesToSend.latent_ref = mediaWs.upscaleSource.latentRef;
       }
       const rawPrompt = String(currentValues.prompt ?? "").trim();
       const activePresetIds = promptPresetsByApp[activeApp.id] ?? [];
@@ -1391,23 +724,17 @@ export function App() {
           if (promotedStyleRefs.length > 0) {
             const sourcePart = mediaRefsToSend.filter((r) => r.role === "source");
             const maskPart = mediaRefsToSend.filter((r) => r.role === "mask");
-            const bodyPart = mediaRefsToSend.filter(
-              (r) => r.role !== "source" && r.role !== "mask",
-            );
+            const bodyPart = mediaRefsToSend.filter((r) => r.role !== "source" && r.role !== "mask");
             mediaRefsToSend = [
               ...sourcePart,
               ...mergeStyleRefsIntoMediaRefs(bodyPart, promotedStyleRefs),
               ...maskPart,
             ];
           }
-          // Presets are now baked into res.refinedPrompt — clear stack and send empty list.
-          // Promoted style_ref images remain attached in media_refs for this job and subsequent edits.
           setPromptPresetsByApp((prev) => ({ ...prev, [activeApp.id]: [] }));
           setDisabledStyleRefByApp((prev) => ({ ...prev, [activeApp.id]: [] }));
           presetsForSend = [];
-          if (res.styleRefWarnings && res.styleRefWarnings.length > 0) {
-            showError(res.styleRefWarnings.join(" "));
-          }
+          if (res.styleRefWarnings?.length) showError(res.styleRefWarnings.join(" "));
           triggerRefineFlash();
           valuesToSend = { ...valuesToSend, prompt: rewritePrompt(res.refinedPrompt) };
         } finally {
@@ -1424,8 +751,7 @@ export function App() {
         prompt_presets: presetsForSend,
         style_ref_disabled_ids: disabledStyleRefByApp[activeApp.id] ?? [],
         base_max_mp: baseMaxMpParam,
-        ref_max_mp:
-          valuesToSend.ref_max_mp !== undefined ? valuesToSend.ref_max_mp : globalRefMaxMp,
+        ref_max_mp: valuesToSend.ref_max_mp !== undefined ? valuesToSend.ref_max_mp : globalRefMaxMp,
       };
       setLastRunByApp((prev) => ({
         ...prev,
@@ -1440,9 +766,7 @@ export function App() {
       }));
       const { jobs: createdJobs } = await api.generate(activeApp.id, payloadParams);
       if (isEditMode && baseUrl) {
-        for (const j of createdJobs) {
-          editParentUrlByJobIdRef.current.set(j.id, baseUrl);
-        }
+        for (const j of createdJobs) edit.editParentUrlByJobIdRef.current.set(j.id, baseUrl);
       }
     } catch (err) {
       showError(err instanceof Error ? err.message : String(err));
@@ -1462,9 +786,7 @@ export function App() {
         quantity: 1,
       });
       if (activeApp.group === "image-edit" && snap.baseUrl) {
-        for (const j of createdJobs) {
-          editParentUrlByJobIdRef.current.set(j.id, snap.baseUrl);
-        }
+        for (const j of createdJobs) edit.editParentUrlByJobIdRef.current.set(j.id, snap.baseUrl);
       }
     } catch (err) {
       showError(err instanceof Error ? err.message : String(err));
@@ -1504,25 +826,15 @@ export function App() {
       const current = prev[activeApp.id] ?? defaultsForApp(activeApp);
       const existing = Array.isArray(current.media_refs) ? (current.media_refs as MediaRef[]) : [];
       if (role === "first_frame" || role === "last_frame") {
-        const filtered = existing.filter((r) => r.role !== role);
-        const nextRefs = [...filtered, { ...mediaRef, role }];
+        const nextRefs = [...existing.filter((r) => r.role !== role), { ...mediaRef, role }];
         rememberGroupMedia(activeApp, nextRefs);
-        return {
-          ...prev,
-          [activeApp.id]: { ...current, media_refs: nextRefs },
-        };
+        return { ...prev, [activeApp.id]: { ...current, media_refs: nextRefs } };
       }
       const mod = activeApp.modules.find((m) => m.kind === "media_refs");
       const maxRefs = typeof mod?.options?.max === "number" ? mod.options.max : 4;
       const nextRefs = [...existing.slice(0, Math.max(0, maxRefs - 1)), { ...mediaRef, role: "reference" as const }];
       rememberGroupMedia(activeApp, nextRefs);
-      return {
-        ...prev,
-        [activeApp.id]: {
-          ...current,
-          media_refs: nextRefs,
-        },
-      };
+      return { ...prev, [activeApp.id]: { ...current, media_refs: nextRefs } };
     });
   };
 
@@ -1533,15 +845,9 @@ export function App() {
       const existing = Array.isArray(current.media_refs) ? (current.media_refs as MediaRef[]) : [];
       const mod = activeApp.modules.find((m) => m.kind === "media_refs");
       const maxRefs = typeof mod?.options?.max === "number" ? mod.options.max : 4;
-      const merged = [
-        ...existing,
-        ...mediaRefs.map((r) => ({ ...r, role: "reference" as const })),
-      ].slice(-maxRefs);
+      const merged = [...existing, ...mediaRefs.map((r) => ({ ...r, role: "reference" as const }))].slice(-maxRefs);
       rememberGroupMedia(activeApp, merged);
-      return {
-        ...prev,
-        [activeApp.id]: { ...current, media_refs: merged },
-      };
+      return { ...prev, [activeApp.id]: { ...current, media_refs: merged } };
     });
   };
 
@@ -1602,43 +908,43 @@ export function App() {
     const maskRef = allRefs.find((r) => r.role === "mask");
     const extraRefs = allRefs.filter((r) => r.role !== "source" && r.role !== "mask");
 
-        if (targetApp.group === "image-upscale" && sourceRef) {
-          setUpscaleSource({
-            kind: "image",
-            id: sourceRef.id,
-            label: sourceRef.fileName,
-            imageUrl: sourceRef.url ?? `/api/uploads/${sourceRef.id}/file`,
-            fileName: sourceRef.fileName,
-            mimeType: sourceRef.mimeType,
-            width: sourceRef.width,
-            height: sourceRef.height,
-          });
-          setUpscaleResult(output);
-          setUpscaleCompareOpen(true);
-        } else if (targetApp.group === "upscale" && sourceRef) {
-          setUpscaleSource({
-            kind: "video",
-            id: sourceRef.id,
-            label: sourceRef.fileName,
-            videoUrl: sourceRef.url ?? `/api/uploads/${sourceRef.id}/file`,
-            fileName: sourceRef.fileName,
-            mimeType: sourceRef.mimeType,
-            width: sourceRef.width,
-            height: sourceRef.height,
-          });
-          setUpscaleResult(output);
-          setUpscaleCompareOpen(true);
-        }
+    if (targetApp.group === "image-upscale" && sourceRef) {
+      mediaWs.setUpscaleSource({
+        kind: "image",
+        id: sourceRef.id,
+        label: sourceRef.fileName,
+        imageUrl: sourceRef.url ?? `/api/uploads/${sourceRef.id}/file`,
+        fileName: sourceRef.fileName,
+        mimeType: sourceRef.mimeType,
+        width: sourceRef.width,
+        height: sourceRef.height,
+      });
+      mediaWs.setUpscaleResult(output);
+      mediaWs.setUpscaleCompareOpen(true);
+    } else if (targetApp.group === "upscale" && sourceRef) {
+      mediaWs.setUpscaleSource({
+        kind: "video",
+        id: sourceRef.id,
+        label: sourceRef.fileName,
+        videoUrl: sourceRef.url ?? `/api/uploads/${sourceRef.id}/file`,
+        fileName: sourceRef.fileName,
+        mimeType: sourceRef.mimeType,
+        width: sourceRef.width,
+        height: sourceRef.height,
+      });
+      mediaWs.setUpscaleResult(output);
+      mediaWs.setUpscaleCompareOpen(true);
+    }
 
-        if (targetApp.group === "image-edit" && sourceRef) {
-      const sameSource = editHistory[0]?.id === sourceRef.id || editSelectedId === sourceRef.id;
-      startEditSessionWithUpload(sourceRef, { clearDraft: false });
+    if (targetApp.group === "image-edit" && sourceRef) {
+      const sameSource = edit.editHistory[0]?.id === sourceRef.id || edit.editSelectedId === sourceRef.id;
+      edit.startEditSessionWithUpload(sourceRef, { clearDraft: false });
       const maskUrl = maskRef ? (maskRef.url ?? `/api/uploads/${maskRef.id}/file`) : null;
       if (maskUrl) {
-        setEditPendingMaskUrl(maskUrl);
+        edit.setEditPendingMaskUrl(maskUrl);
         if (sameSource) {
           setTimeout(() => {
-            maskCanvasRef.current?.loadMaskFromUrl(maskUrl).catch(() => {});
+            edit.maskCanvasRef.current?.loadMaskFromUrl(maskUrl).catch(() => {});
           }, 80);
         }
       }
@@ -1715,7 +1021,7 @@ export function App() {
             onSelectOutput={(output, list) => setPreviewState({ output, list })}
             onToggleFavorite={handleToggleFavorite}
             onDeleteOutput={handleDeleteOutput}
-            onEdit={availableGroups.has("image-edit") ? handleEditOutput : undefined}
+            onEdit={availableGroups.has("image-edit") ? edit.handleEditOutput : undefined}
           />
         ) : activeView === "apps" ? (
           <AppsCatalog
@@ -1754,7 +1060,7 @@ export function App() {
             onToggleFavorite={handleToggleFavorite}
             onDeleteOutput={handleDeleteOutput}
             onUseIn={handleUseIn}
-            onEdit={availableGroups.has("image-edit") ? handleEditOutput : undefined}
+            onEdit={availableGroups.has("image-edit") ? edit.handleEditOutput : undefined}
           />
         ) : activeView === "loras" ? (
           <LorasPage
@@ -1770,104 +1076,90 @@ export function App() {
         ) : activeView === "image-edit" ? (
           <EditWorkspace
             activeAppId={activeApp?.id}
-            history={editHistory}
+            history={edit.editHistory}
             galleryOutputs={outputs}
-            selectedId={editSelectedId}
-            initialMaskUrl={editPendingMaskUrl}
+            selectedId={edit.editSelectedId}
+            initialMaskUrl={edit.editPendingMaskUrl}
             activeJob={visibleActiveJobs[0] ?? null}
             baseMaxMp={Number(currentValues.base_max_mp ?? 0)}
-            compareOpen={editCompareOpen}
-            maskCanvasRef={maskCanvasRef}
-            onUploadSource={handleUploadEditSource}
-            onPickGalleryOutput={handleEditOutput}
-            onPickUploadSource={handlePickUploadEditSource}
-            onClearSession={clearEditSession}
-            onSelectHistoryItem={(id) => {
-              setEditSelectedId(id);
-            }}
-            onToggleCompare={setEditCompareOpen}
-            onMaskChange={setEditHasMask}
-            onInitialMaskLoaded={() => setEditPendingMaskUrl(null)}
+            compareOpen={edit.editCompareOpen}
+            maskCanvasRef={edit.maskCanvasRef}
+            onUploadSource={edit.handleUploadEditSource}
+            onPickGalleryOutput={edit.handleEditOutput}
+            onPickUploadSource={edit.handlePickUploadEditSource}
+            onClearSession={edit.clearEditSession}
+            onSelectHistoryItem={(id) => edit.setEditSelectedId(id)}
+            onToggleCompare={edit.setEditCompareOpen}
+            onMaskChange={edit.setEditHasMask}
+            onInitialMaskLoaded={() => edit.setEditPendingMaskUrl(null)}
             onQuickBaseMp={(mp) => handleParamChange("base_max_mp", mp)}
             onCancelJob={handleCancelJob}
           />
         ) : (activeView === "upscale" || activeView === "image-upscale") && activeApp ? (
           <UpscaleWorkspace
             activeApp={activeApp}
-            source={upscaleSource}
-            resultOutput={upscaleResult}
+            source={mediaWs.upscaleSource}
+            resultOutput={mediaWs.upscaleResult}
             activeJob={visibleActiveJobs[0] ?? null}
             videoOutputs={outputs.filter((o) => o.kind === "video")}
             imageOutputs={outputs.filter((o) => o.kind === "image")}
-            latentCatalog={latentCatalog}
-            compareOpen={upscaleCompareOpen}
-            onToggleCompare={setUpscaleCompareOpen}
-            onUploadVideoFile={handleUploadUpscaleVideo}
-            onUploadImageFile={handleUploadUpscaleImage}
-            onPickGalleryVideo={(out) => void handleSendToUpscale(out, "video")}
-            onPickGalleryImage={(out) => void handleSendToUpscale(out, "image")}
-            onPickUploadVideo={handlePickUploadUpscaleVideo}
-            onPickUploadImage={handlePickUploadUpscaleImage}
-            onPickLatentEntry={handlePickLatentEntry}
-            onPickComfyLatent={handlePickComfyLatent}
+            latentCatalog={mediaWs.latentCatalog}
+            compareOpen={mediaWs.upscaleCompareOpen}
+            onToggleCompare={mediaWs.setUpscaleCompareOpen}
+            onUploadVideoFile={mediaWs.handleUploadUpscaleVideo}
+            onUploadImageFile={mediaWs.handleUploadUpscaleImage}
+            onPickGalleryVideo={(out) => void mediaWs.handleSendToUpscale(out, "video")}
+            onPickGalleryImage={(out) => void mediaWs.handleSendToUpscale(out, "image")}
+            onPickUploadVideo={mediaWs.handlePickUploadUpscaleVideo}
+            onPickUploadImage={mediaWs.handlePickUploadUpscaleImage}
+            onPickLatentEntry={mediaWs.handlePickLatentEntry}
+            onPickComfyLatent={mediaWs.handlePickComfyLatent}
             onClearSource={() => {
-              setUpscaleSource(null);
-              setUpscaleResult(null);
+              mediaWs.setUpscaleSource(null);
+              mediaWs.setUpscaleResult(null);
             }}
             onCancelJob={handleCancelJob}
             onInspectOutput={(output) =>
-              setPreviewState({
-                output,
-                list: outputs.filter((o) => o.kind === output.kind),
-              })
+              setPreviewState({ output, list: outputs.filter((o) => o.kind === output.kind) })
             }
           />
         ) : activeView === "image-outpaint" && activeApp ? (
           <OutpaintWorkspace
             activeApp={activeApp}
-            source={outpaintSource}
-            pads={outpaintPads}
+            source={mediaWs.outpaintSource}
+            pads={mediaWs.outpaintPads}
             maxMp={
               currentValues.outpaint_max_mp !== undefined
                 ? Number(currentValues.outpaint_max_mp)
                 : Number(activeApp.params.find((p) => p.key === "outpaint_max_mp")?.default ?? 0)
             }
-            resultOutput={outpaintResult}
+            resultOutput={mediaWs.outpaintResult}
             historyOutputs={outputs.filter((o) => o.appGroup === "image-outpaint")}
             failedJobs={failedJobs}
             activeJob={visibleActiveJobs[0] ?? null}
             imageOutputs={outputs.filter((o) => o.kind === "image")}
-            onChangePads={(next) => setOutpaintPads((prev) => ({ ...prev, ...next }))}
-            onUploadImageFile={(file) => void handleUploadOutpaintImage(file)}
-            onPickGalleryImage={(out) => void handleSendToOutpaint(out)}
-            onPickUploadImage={(upload) => void handlePickUploadOutpaintImage(upload)}
+            onChangePads={(next) => mediaWs.setOutpaintPads((prev) => ({ ...prev, ...next }))}
+            onUploadImageFile={(file) => void mediaWs.handleUploadOutpaintImage(file)}
+            onPickGalleryImage={(out) => void mediaWs.handleSendToOutpaint(out)}
+            onPickUploadImage={(upload) => void mediaWs.handlePickUploadOutpaintImage(upload)}
             onClearSource={() => {
-              setOutpaintSource(null);
-              resetOutpaintFrame();
+              mediaWs.setOutpaintSource(null);
+              mediaWs.resetOutpaintFrame();
             }}
             onCancelJob={handleCancelJob}
             onRetryJob={handleRetryJob}
             onDeleteJob={handleDeleteJob}
             onDeleteOutput={(output) => {
               handleDeleteOutput(output);
-              if (outpaintResult?.id === output.id) {
-                setOutpaintResult(null);
-              }
+              if (mediaWs.outpaintResult?.id === output.id) mediaWs.setOutpaintResult(null);
             }}
-            onSelectHistory={(out) => setOutpaintResult(out)}
+            onSelectHistory={(out) => mediaWs.setOutpaintResult(out)}
             onInspectOutput={(output) =>
-              setPreviewState({
-                output,
-                list: outputs.filter((o) => o.kind === output.kind),
-              })
+              setPreviewState({ output, list: outputs.filter((o) => o.kind === output.kind) })
             }
           />
         ) : activeApp && activeAppExt?.Workspace ? (
-          <ExtensionErrorBoundary
-            appId={activeApp.id}
-            slot="workspace"
-            comfyUrl={health?.comfy.url}
-          >
+          <ExtensionErrorBoundary appId={activeApp.id} slot="workspace" comfyUrl={health?.comfy.url}>
             <activeAppExt.Workspace
               app={activeApp}
               appsById={appsById}
@@ -1881,9 +1173,7 @@ export function App() {
               onCancelJob={handleCancelJob}
               onRetryJob={handleRetryJob}
               onUploadFile={handleUploadFile}
-              onOpenPreview={(output, list) =>
-                setPreviewState({ output, list: list ?? visibleOutputs })
-              }
+              onOpenPreview={(output, list) => setPreviewState({ output, list: list ?? visibleOutputs })}
               onToggleFavorite={handleToggleFavorite}
               onError={showError}
             />
@@ -1900,7 +1190,7 @@ export function App() {
             onToggleFavorite={handleToggleFavorite}
             onDeleteOutput={handleDeleteOutput}
             onUseIn={handleUseIn}
-            onEdit={availableGroups.has("image-edit") ? handleEditOutput : undefined}
+            onEdit={availableGroups.has("image-edit") ? edit.handleEditOutput : undefined}
             onCancelJob={handleCancelJob}
             onRetryJob={handleRetryJob}
             onDeleteJob={handleDeleteJob}
@@ -1923,14 +1213,15 @@ export function App() {
           appliedRecipeDirty={(() => {
             const recId = appliedRecipeByApp[activeApp.id];
             const rec = recId ? recipes.find((r) => r.id === recId) : null;
-            if (!rec) return false;
-            return isRecipeDirty({
-              recipe: rec,
-              app: activeApp,
-              values: currentValues,
-              activePresetIds: promptPresetsByApp[activeApp.id] ?? [],
-              disabledStyleRefIds: disabledStyleRefByApp[activeApp.id] ?? [],
-            });
+            return rec
+              ? isRecipeDirty({
+                  recipe: rec,
+                  app: activeApp,
+                  values: currentValues,
+                  activePresetIds: promptPresetsByApp[activeApp.id] ?? [],
+                  disabledStyleRefIds: disabledStyleRefByApp[activeApp.id] ?? [],
+                })
+              : false;
           })()}
           galleryOutputs={outputs}
           activeJobs={allActiveJobs}
@@ -1939,36 +1230,36 @@ export function App() {
           refineFlash={refineFlash}
           globalRefMaxMp={globalRefMaxMp}
           mode={activeView === "image-edit" ? "edit" : "generate"}
-          hasMask={activeView === "image-edit" && editHasMask}
-          hasBaseSource={Boolean(activeEditItem)}
-          baseSourceRef={activeView === "image-edit" ? activeEditBaseRef : null}
+          hasMask={activeView === "image-edit" && edit.editHasMask}
+          hasBaseSource={Boolean(edit.activeEditItem)}
+          baseSourceRef={activeView === "image-edit" ? edit.activeEditBaseRef : null}
           hasUpscaleSource={
             (activeView === "upscale" || activeView === "image-upscale") && activeApp
               ? activeApp.has_upscale_latent
-                ? Boolean(upscaleSource?.latentRef)
+                ? Boolean(mediaWs.upscaleSource?.latentRef)
                 : activeApp.has_upscale_image
-                  ? Boolean(upscaleSource?.imageUrl)
-                  : Boolean(upscaleSource?.videoUrl)
+                  ? Boolean(mediaWs.upscaleSource?.imageUrl)
+                  : Boolean(mediaWs.upscaleSource?.videoUrl)
               : false
           }
-          hasOutpaintSource={activeView === "image-outpaint" && Boolean(outpaintSource)}
+          hasOutpaintSource={activeView === "image-outpaint" && Boolean(mediaWs.outpaintSource)}
           outpaintControls={
-            activeView === "image-outpaint" && outpaintSource
+            activeView === "image-outpaint" && mediaWs.outpaintSource
               ? {
-                  sourceWidth: outpaintSource.width,
-                  sourceHeight: outpaintSource.height,
-                  padLeft: outpaintPads.padLeft,
-                  padRight: outpaintPads.padRight,
-                  padTop: outpaintPads.padTop,
-                  padBottom: outpaintPads.padBottom,
-                  rotateDeg: outpaintPads.rotateDeg,
-                  onApplyAspect: applyOutpaintAspect,
-                  onExpandUniform: applyOutpaintUniformPct,
+                  sourceWidth: mediaWs.outpaintSource.width,
+                  sourceHeight: mediaWs.outpaintSource.height,
+                  padLeft: mediaWs.outpaintPads.padLeft,
+                  padRight: mediaWs.outpaintPads.padRight,
+                  padTop: mediaWs.outpaintPads.padTop,
+                  padBottom: mediaWs.outpaintPads.padBottom,
+                  rotateDeg: mediaWs.outpaintPads.rotateDeg,
+                  onApplyAspect: mediaWs.applyOutpaintAspect,
+                  onExpandUniform: mediaWs.applyOutpaintUniformPct,
                   onChangeRotate: (deg) => {
-                    setOutpaintPads((prev) => ({ ...prev, rotateDeg: deg }));
-                    setOutpaintResult(null);
+                    mediaWs.setOutpaintPads((prev) => ({ ...prev, rotateDeg: deg }));
+                    mediaWs.setOutpaintResult(null);
                   },
-                  onResetFrame: resetOutpaintFrame,
+                  onResetFrame: mediaWs.resetOutpaintFrame,
                 }
               : null
           }
@@ -2001,10 +1292,10 @@ export function App() {
           onToggleStyleRef={(presetId) =>
             setDisabledStyleRefByApp((prev) => {
               const cur = prev[activeApp.id] ?? [];
-              const next = cur.includes(presetId)
-                ? cur.filter((x) => x !== presetId)
-                : [...cur, presetId];
-              return { ...prev, [activeApp.id]: next };
+              return {
+                ...prev,
+                [activeApp.id]: cur.includes(presetId) ? cur.filter((x) => x !== presetId) : [...cur, presetId],
+              };
             })
           }
           onOpenPromptsLibrary={() => setActiveView("prompts")}
@@ -2021,10 +1312,7 @@ export function App() {
               setPromptPresetsByApp((prev) => ({ ...prev, [activeApp.id]: res.promptPresetIds! }));
             }
             if (res.styleRefDisabledIds !== null) {
-              setDisabledStyleRefByApp((prev) => ({
-                ...prev,
-                [activeApp.id]: res.styleRefDisabledIds!,
-              }));
+              setDisabledStyleRefByApp((prev) => ({ ...prev, [activeApp.id]: res.styleRefDisabledIds! }));
             }
             setAppliedRecipeByApp((prev) => ({ ...prev, [activeApp.id]: recipe.id }));
             showError(
@@ -2037,10 +1325,7 @@ export function App() {
             setRecipeModalSeed({
               sourceApp: activeApp,
               loras: Array.isArray(currentValues.loras) ? (currentValues.loras as never) : [],
-              speedProfile:
-                typeof currentValues.speed_profile === "string"
-                  ? currentValues.speed_profile
-                  : null,
+              speedProfile: typeof currentValues.speed_profile === "string" ? currentValues.speed_profile : null,
               params: currentValues,
               promptPresetIds: promptPresetsByApp[activeApp.id] ?? [],
               styleRefDisabledIds: disabledStyleRefByApp[activeApp.id] ?? [],
@@ -2050,10 +1335,7 @@ export function App() {
             void api
               .updateRecipe(recipe.id, {
                 loras: Array.isArray(currentValues.loras) ? (currentValues.loras as never) : [],
-                speedProfile:
-                  typeof currentValues.speed_profile === "string"
-                    ? currentValues.speed_profile
-                    : null,
+                speedProfile: typeof currentValues.speed_profile === "string" ? currentValues.speed_profile : null,
                 params: currentValues,
                 promptPresetIds: promptPresetsByApp[activeApp.id] ?? [],
                 styleRefDisabledIds: disabledStyleRefByApp[activeApp.id] ?? [],
@@ -2064,18 +1346,17 @@ export function App() {
               })
               .catch((err) => showError(err instanceof Error ? err.message : String(err)));
           }}
-          onEditRecipe={(recipe) => {
-            const srcApp = appsById[recipe.sourceAppId] ?? activeApp;
+          onEditRecipe={(recipe) =>
             setRecipeModalSeed({
               recipe,
-              sourceApp: srcApp,
+              sourceApp: appsById[recipe.sourceAppId] ?? activeApp,
               loras: recipe.loras,
               speedProfile: recipe.speedProfile,
               params: recipe.params,
               promptPresetIds: recipe.promptPresetIds,
               styleRefDisabledIds: recipe.styleRefDisabledIds,
-            });
-          }}
+            })
+          }
           onToggleRecipeFavorite={(recipe) => {
             void api
               .updateRecipe(recipe.id, { favorite: !recipe.favorite })
@@ -2105,7 +1386,10 @@ export function App() {
       <QueueDock
         jobs={jobs}
         appsById={appsById}
-        onOpenJob={handleOpenJob}
+        onOpenJob={(job) => {
+          setActiveView(job.appGroup);
+          if (appsById[job.appId]) setActiveAppId(job.appId);
+        }}
         onCancelJob={handleCancelJob}
       />
 
@@ -2117,7 +1401,7 @@ export function App() {
           apps={apps}
           appCovers={appCovers}
           availableLoras={loras}
-          onClose={() => setPreviewState(null)}
+          onClose={clearPreview}
           onNavigate={(next) => setPreviewState((prev) => (prev ? { ...prev, output: next } : prev))}
           onToggleFavorite={handleToggleFavorite}
           onSetAppCover={handleSetAppCover}
@@ -2129,10 +1413,7 @@ export function App() {
             setRecipeModalSeed({
               sourceApp: srcApp,
               loras: out.loras ?? [],
-              speedProfile:
-                typeof out.params?.speed_profile === "string"
-                  ? out.params.speed_profile
-                  : null,
+              speedProfile: typeof out.params?.speed_profile === "string" ? out.params.speed_profile : null,
               params: out.params ?? {},
               promptPresetIds: (out.promptPresets ?? []).map((p) => p.id),
               styleRefDisabledIds: (out.promptPresets ?? [])
@@ -2143,10 +1424,16 @@ export function App() {
             });
           }}
           onUseIn={handleUseIn}
-          onUpscale={availableGroups.has("upscale") || availableGroups.has("image-upscale") ? handleSendToUpscale : undefined}
-          onOutpaint={availableGroups.has("image-outpaint") ? handleSendToOutpaint : undefined}
-          onCaptureFrame={handleCaptureFrame}
-          onEdit={availableGroups.has("image-edit") ? handleEditOutput : undefined}
+          onUpscale={
+            availableGroups.has("upscale") || availableGroups.has("image-upscale")
+              ? mediaWs.handleSendToUpscale
+              : undefined
+          }
+          onOutpaint={availableGroups.has("image-outpaint") ? mediaWs.handleSendToOutpaint : undefined}
+          onCaptureFrame={async (out, blob, label) => {
+            await api.extractVideoFrame(out.id, blob, label);
+          }}
+          onEdit={availableGroups.has("image-edit") ? edit.handleEditOutput : undefined}
           comfyUrl={health?.comfy.url}
         />
       )}
@@ -2172,9 +1459,7 @@ export function App() {
                   : refCfg?.localBaseUrl && refCfg?.localModel,
               ),
             );
-            setHealth((prev) =>
-              prev ? { ...prev, comfy: { ...prev.comfy, url: s.comfyUrl } } : prev,
-            );
+            setHealth((prev) => (prev ? { ...prev, comfy: { ...prev.comfy, url: s.comfyUrl } } : prev));
           }}
         />
       )}

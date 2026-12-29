@@ -278,13 +278,16 @@ export function buildExecutionGraph(
     }
   }
 
-  // For keyframe I2V apps, pick keyframe_role="last" only when last_frame is provided alone
-  if (app.manifest.modules.some((m) => m.kind === "keyframes")) {
+  // For keyframe I2V apps, switch the declared role field to "last" only when last_frame is provided alone
+  if (app.manifest.keyframe_role_target && app.manifest.modules.some((m) => m.kind === "keyframes")) {
     const hasFirst = mediaRefs.some((r) => r.role === "first_frame" && Boolean(r.comfyFilename));
     const hasLast = mediaRefs.some((r) => r.role === "last_frame" && Boolean(r.comfyFilename));
-    const easyNode = Object.values(graph).find((n) => n.class_type === "MiniMaxH3Easy");
-    if (easyNode) {
-      easyNode.inputs.keyframe_role = !hasFirst && hasLast ? "last" : "first";
+    const target = app.manifest.keyframe_role_target;
+    const node = graph[target.node];
+    if (node) {
+      node.inputs[target.field] = !hasFirst && hasLast
+        ? (target.last_value ?? "last")
+        : (target.first_value ?? "first");
     }
   }
 

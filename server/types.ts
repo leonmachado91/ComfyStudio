@@ -80,6 +80,13 @@ export interface AspectLockRule {
   value: unknown;
 }
 
+export interface KeyframeRoleTarget {
+  node: string;
+  field: string;
+  first_value?: string;
+  last_value?: string;
+}
+
 export interface NodeOutputRef {
   node: string;
   output: number;
@@ -138,6 +145,7 @@ export interface AppManifest {
   presets?: AppPresets;
   speed_profiles?: SpeedProfile[];
   aspect_lock?: AspectLockRule;
+  keyframe_role_target?: KeyframeRoleTarget;
   mask_target?: MaskTarget;
   model_assets?: ModelAssetRef[];
   ui_entry?: string;
