@@ -93,7 +93,7 @@
       "image_count": 1,
       "video_count": 0,
       "audio_count": 0,
-      "empty_output_mode": "Allow empty outputs (None)"
+      "empty_output_mode": "allow_none"
     }
   },
   "3474": {

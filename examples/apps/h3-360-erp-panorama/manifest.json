@@ -7,7 +7,7 @@
   "zone": "shelf",
   "source_workflow": "Finais/Minimax H3 Image - 360 ERP Panorama.json",
   "workflow": "workflow.api.json",
-  "workflow_sha256": "fe850ea7309e38e5a91b8105f28dfddf66be40ddb2ee7101497ea8e6659088a3",
+  "workflow_sha256": "c43065d41411a2680f9b262ae41119de25bed0313712ae40ca32fa7fa3e104c5",
   "output_kind": "image",
   "output_nodes": [
     "9"

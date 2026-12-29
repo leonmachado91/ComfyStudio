@@ -148,7 +148,11 @@ export async function refinePrompt(input: RefineInput): Promise<RefineResult> {
 
     const appAcceptsMediaRefs =
       input.app.manifest.modules.some(
-        (m) => m.kind === "media_refs" || m.kind === "keyframes" || m.kind === "upscale_video",
+        (m) =>
+          m.kind === "media_refs" ||
+          m.kind === "keyframes" ||
+          m.kind === "upscale_video" ||
+          m.kind === "upscale_image",
       ) || input.app.manifest.group === "image-edit";
     const attachedStyleTokens: string[] = [];
     let hasRefineOnlyStyleRef = false;

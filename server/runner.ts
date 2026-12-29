@@ -689,13 +689,20 @@ export class StudioRunner {
 
     try {
       const appAcceptsMedia = app.manifest.modules.some(
-        (m) => m.kind === "media_refs" || m.kind === "keyframes" || m.kind === "upscale_video",
+        (m) =>
+          m.kind === "media_refs" ||
+          m.kind === "keyframes" ||
+          m.kind === "upscale_video" ||
+          m.kind === "upscale_image",
       );
+      const appUsesLocalSource = app.manifest.modules.some((m) => m.kind === "outpaint_canvas");
       const baseMaxMp = Number(job.params.base_max_mp ?? 0);
       const refMaxMp = Number(job.params.ref_max_mp ?? this.store.getSettings().refMaxMp ?? 1.0);
       const resolvedRefs = appAcceptsMedia
         ? await this.ensureMediaRefsUploaded(job.mediaRefs ?? [], refMaxMp, baseMaxMp)
-        : [];
+        : appUsesLocalSource
+          ? (job.mediaRefs ?? [])
+          : [];
 
       if (ext?.execute) {
         const persistedIds: string[] = [];

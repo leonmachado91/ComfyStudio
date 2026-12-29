@@ -29,6 +29,11 @@ describe("StudioRunner sequential queue against mock ComfyUI", () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "comfystudio-test-"));
     mockServer = http.createServer(async (req, res) => {
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      if (req.method === "POST" && url.pathname === "/upload/image") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ name: "uploaded_src.png", subfolder: "comfystudio", type: "input" }));
+        return;
+      }
       if (req.method === "POST" && url.pathname === "/prompt") {
         const chunks: Buffer[] = [];
         for await (const c of req) chunks.push(Buffer.from(c));
@@ -228,6 +233,157 @@ describe("StudioRunner sequential queue against mock ComfyUI", () => {
       await new Promise((r) => setTimeout(r, 30));
     }
     assert.ok(receivedPrompts.length > prevCount);
+    runner.stop();
+    store.close();
+  });
+
+  it("uploads and injects LoadImage source for upscale_image apps without media_refs", async () => {
+    const upAppsDir = path.join(tempDir, "upscale-apps");
+    const upAppDir = path.join(upAppsDir, "img-refine");
+    fs.mkdirSync(upAppDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(upAppDir, "workflow.api.json"),
+      JSON.stringify({
+        "1": { class_type: "LoadImage", inputs: { image: "example.png" } },
+        "6": { class_type: "SaveImage", inputs: { images: ["1", 0], filename_prefix: "test" } },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(upAppDir, "manifest.json"),
+      JSON.stringify({
+        id: "img-refine",
+        name: "Image Refine",
+        description: "Test upscale_image app",
+        group: "image-upscale",
+        zone: "rail",
+        workflow: "workflow.api.json",
+        workflow_sha256: "",
+        output_kind: "image",
+        output_nodes: ["6"],
+        modules: [{ id: "upscale_image", kind: "upscale_image" }],
+        params: [{ key: "prefix", module: "upscale_image", type: "string", label: "Prefix", section: "params", default: "test" }],
+        bindings: [{ param: "prefix", node: "6", field: "filename_prefix", expected_type: "STRING" }],
+      }),
+    );
+
+    const store = makeStore("upscale-img");
+    const uploadsDir = path.join(tempDir, "upscale-img", "uploads");
+    fs.mkdirSync(uploadsDir, { recursive: true });
+    const srcRel = "source.png";
+    fs.writeFileSync(path.join(uploadsDir, srcRel), TINY_PNG);
+    store.insertUpload({
+      id: "up-src-1",
+      fileName: "source.png",
+      mimeType: "image/png",
+      relativePath: srcRel,
+      sizeBytes: TINY_PNG.length,
+      width: 1,
+      height: 1,
+      createdAt: new Date().toISOString(),
+    });
+
+    const registry = new AppRegistry(upAppsDir);
+    registry.load();
+    const runner = new StudioRunner({
+      comfy: new ComfyClient(mockUrl),
+      registry,
+      store,
+      outputsDir: path.join(tempDir, "upscale-img", "outputs"),
+      uploadsDir,
+      uploadsCacheDir: path.join(tempDir, "upscale-img", "cache"),
+      pollIntervalMs: 25,
+    });
+    const prevCount = receivedPrompts.length;
+    runner.enqueue({
+      appId: "img-refine",
+      params: {
+        media_refs: [{ id: "up-src-1", fileName: "source.png", mimeType: "image/png", role: "source" }],
+      },
+    });
+    const deadline = Date.now() + 4000;
+    while (Date.now() < deadline && receivedPrompts.length <= prevCount) {
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    assert.ok(receivedPrompts.length > prevCount);
+    const sentGraph = receivedPrompts[receivedPrompts.length - 1];
+    assert.equal(sentGraph["1"].inputs.image, "comfystudio/uploaded_src.png");
+    while (Date.now() < deadline && store.listJobs(5).some((j) => j.status === "queued" || j.status === "running")) {
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    runner.stop();
+    store.close();
+  });
+
+  it("preserves local source mediaRefs for outpaint_canvas apps without skipping them", async () => {
+    const opAppsDir = path.join(tempDir, "outpaint-apps");
+    const opAppDir = path.join(opAppsDir, "img-outpaint");
+    fs.mkdirSync(opAppDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(opAppDir, "workflow.api.json"),
+      JSON.stringify({
+        "1": { class_type: "LoadImage", inputs: { image: "example.png" } },
+        "6": { class_type: "SaveImage", inputs: { images: ["1", 0], filename_prefix: "test" } },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(opAppDir, "server.ts"),
+      `export default {
+        async execute(ctx) {
+          const graph = ctx.buildGraph();
+          const hasSrc = ctx.mediaRefs.some((r) => r.id === "op-src-1" && r.role === "source");
+          if (!hasSrc) throw new Error("missing source ref in outpaint execute");
+          graph["1"].inputs.image = "outpaint_mock.png";
+          const sub = await ctx.submitPrompt(graph);
+          return { promptId: sub.prompt_id, outputIds: [] };
+        },
+      };`,
+    );
+    fs.writeFileSync(
+      path.join(opAppDir, "manifest.json"),
+      JSON.stringify({
+        id: "img-outpaint",
+        name: "Image Outpaint",
+        description: "Test outpaint_canvas app",
+        group: "image-outpaint",
+        zone: "rail",
+        workflow: "workflow.api.json",
+        workflow_sha256: "",
+        server_entry: "server.ts",
+        output_kind: "image",
+        output_nodes: ["6"],
+        modules: [{ id: "outpaint_canvas", kind: "outpaint_canvas" }],
+        params: [{ key: "prefix", module: "outpaint_canvas", type: "string", label: "Prefix", section: "params", default: "test" }],
+        bindings: [{ param: "prefix", node: "6", field: "filename_prefix", expected_type: "STRING" }],
+      }),
+    );
+
+    const store = makeStore("outpaint-src");
+    const registry = new AppRegistry(opAppsDir);
+    registry.load();
+    await registry.loadExtensions();
+    const runner = new StudioRunner({
+      comfy: new ComfyClient(mockUrl),
+      registry,
+      store,
+      outputsDir: path.join(tempDir, "outpaint-src", "outputs"),
+      pollIntervalMs: 25,
+    });
+    const prevCount = receivedPrompts.length;
+    runner.enqueue({
+      appId: "img-outpaint",
+      params: {
+        media_refs: [{ id: "op-src-1", fileName: "base.png", mimeType: "image/png", role: "source" }],
+      },
+    });
+    const deadline = Date.now() + 4000;
+    while (Date.now() < deadline && receivedPrompts.length <= prevCount) {
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    assert.ok(receivedPrompts.length > prevCount);
+    assert.equal(receivedPrompts[receivedPrompts.length - 1]["1"].inputs.image, "outpaint_mock.png");
+    while (Date.now() < deadline && store.listJobs(5).some((j) => j.status === "queued" || j.status === "running")) {
+      await new Promise((r) => setTimeout(r, 25));
+    }
     runner.stop();
     store.close();
   });
