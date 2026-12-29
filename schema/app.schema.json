@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://comfystudio.local/schema/app.schema.json",
+  "title": "ComfyStudio App Manifest",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "group",
+    "zone",
+    "workflow",
+    "workflow_sha256",
+    "output_kind",
+    "output_nodes",
+    "modules",
+    "bindings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "name": { "type": "string", "minLength": 1 },
+    "short_name": { "type": "string" },
+    "model_family": { "type": "string", "minLength": 1 },
+    "family_label": { "type": "string" },
+    "variant_label": { "type": "string" },
+    "variant_order": { "type": "integer" },
+    "description": { "type": "string" },
+    "group": {
+      "type": "string",
+      "enum": ["image-gen", "image-edit", "image-upscale", "image-outpaint", "video", "upscale", "audio", "standalone"]
+    },
+    "zone": { "type": "string", "enum": ["rail", "shelf", "catalog"] },
+    "source_workflow": { "type": "string" },
+    "workflow": { "type": "string", "minLength": 1 },
+    "workflow_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "output_kind": { "type": "string", "enum": ["image", "video", "audio"] },
+    "output_nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "supports_batch_native": { "type": "boolean" },
+    "refine_system_prompt": { "type": "string" },
+    "refine_multimodal": { "type": "boolean" },
+    "ui_entry": { "type": "string", "minLength": 1 },
+    "server_entry": { "type": "string", "minLength": 1 },
+    "layout": { "type": "string", "enum": ["default", "workspace", "bespoke"] },
+    "ext_config": { "type": "object" },
+    "lora_target": {
+      "type": "object",
+      "required": ["mode", "model_source_node", "model_source_output", "model_consumers"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "type": "string", "enum": ["model_only", "model_and_clip"] },
+        "model_source_node": { "type": "string" },
+        "model_source_output": { "type": "integer", "minimum": 0 },
+        "model_consumers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["node", "input"],
+            "additionalProperties": false,
+            "properties": {
+              "node": { "type": "string" },
+              "input": { "type": "string" }
+            }
+          }
+        },
+        "clip_source_node": { "type": "string" },
+        "clip_source_output": { "type": "integer", "minimum": 0 },
+        "clip_consumers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["node", "input"],
+            "additionalProperties": false,
+            "properties": {
+              "node": { "type": "string" },
+              "input": { "type": "string" }
+            }
+          }
+        },
+        "base_model_hint": { "type": "string" }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "prompt",
+              "media_refs",
+              "keyframes",
+              "upscale_video",
+              "upscale_latent",
+              "upscale_image",
+              "outpaint_canvas",
+              "lora_stack",
+              "dimensions",
+              "sampling",
+              "quantity",
+              "duration",
+              "mask_paint",
+              "compare_view",
+              "controls"
+            ]
+          },
+          "label": { "type": "string" },
+          "options": { "type": "object" }
+        }
+      }
+    },
+    "params": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "module", "type", "label", "default"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "module": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": ["string", "number", "integer", "boolean", "select", "seed", "loras", "media_refs"]
+          },
+          "label": { "type": "string" },
+          "section": { "type": "string", "enum": ["composer", "params", "model", "advanced"] },
+          "default": {},
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "step": { "type": "number" },
+          "options": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "type": "string" },
+                {
+                  "type": "object",
+                  "required": ["value", "label"],
+                  "properties": {
+                    "value": { "type": "string" },
+                    "label": { "type": "string" },
+                    "icon": { "type": "string" }
+                  }
+                }
+              ]
+            }
+          },
+          "draft_key": { "type": "string" },
+          "required": { "type": "boolean" }
+        }
+      }
+    },
+    "bindings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["param", "node", "field", "expected_type"],
+        "additionalProperties": false,
+        "properties": {
+          "param": { "type": "string" },
+          "node": { "type": "string" },
+          "field": { "type": "string" },
+          "expected_type": { "type": "string", "enum": ["STRING", "INT", "FLOAT", "BOOLEAN", "COMBO", "MEDIA_STATE"] }
+        }
+      }
+    },
+    "presets": {
+      "type": "object",
+      "required": ["param", "options"],
+      "additionalProperties": false,
+      "properties": {
+        "param": { "type": "string", "minLength": 1 },
+        "options": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["node", "field", "value"],
+              "additionalProperties": false,
+              "properties": {
+                "node": { "type": "string" },
+                "field": { "type": "string" },
+                "value": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "presets": {
+      "type": "object"
+    },
+    "speed_profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "short_label"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "short_label": { "type": "string", "minLength": 1 },
+          "default": { "type": "boolean" },
+          "steps": { "type": "integer", "minimum": 1 },
+          "loras": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "strength_model"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "strength_model": { "type": "number" },
+                "strength_clip": { "type": "number" }
+              }
+            }
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["node", "field", "value"],
+              "additionalProperties": false,
+              "properties": {
+                "node": { "type": "string" },
+                "field": { "type": "string" },
+                "value": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "aspect_lock": {
+      "type": "object",
+      "required": ["param", "node", "field", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "param": { "type": "string", "minLength": 1 },
+        "requires_media_ref": { "type": "boolean" },
+        "node": { "type": "string" },
+        "field": { "type": "string" },
+        "value": {}
+      }
+    },
+    "mask_target": {
+      "type": "object",
+      "required": ["mode", "image_source"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "type": "string", "enum": ["latent_inpaint", "h3_av_inpaint"] },
+        "latent_consumer": {
+          "type": "object",
+          "required": ["node", "input"],
+          "additionalProperties": false,
+          "properties": {
+            "node": { "type": "string" },
+            "input": { "type": "string" }
+          }
+        },
+        "latent_consumers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["node", "input"],
+            "additionalProperties": false,
+            "properties": {
+              "node": { "type": "string" },
+              "input": { "type": "string" }
+            }
+          }
+        },
+        "latent_source": {
+          "type": "object",
+          "required": ["node", "output"],
+          "additionalProperties": false,
+          "properties": {
+            "node": { "type": "string" },
+            "output": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "image_source": {
+          "type": "object",
+          "required": ["node", "output"],
+          "additionalProperties": false,
+          "properties": {
+            "node": { "type": "string" },
+            "output": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "vae_source": {
+          "type": "object",
+          "required": ["node", "output"],
+          "additionalProperties": false,
+          "properties": {
+            "node": { "type": "string" },
+            "output": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "decoded_source": {
+          "type": "object",
+          "required": ["node", "output"],
+          "additionalProperties": false,
+          "properties": {
+            "node": { "type": "string" },
+            "output": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "composite_consumers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["node", "input"],
+            "additionalProperties": false,
+            "properties": {
+              "node": { "type": "string" },
+              "input": { "type": "string" }
+            }
+          }
+        },
+        "width_source": {
+          "type": "object",
+          "required": ["node", "output"],
+          "additionalProperties": false,
+          "properties": {
+            "node": { "type": "string" },
+            "output": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "height_source": {
+          "type": "object",
+          "required": ["node", "output"],
+          "additionalProperties": false,
+          "properties": {
+            "node": { "type": "string" },
+            "output": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "disable_when_masked": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["node", "field", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "node": { "type": "string" },
+              "field": { "type": "string" },
+              "value": {}
+            }
+          }
+        }
+      }
+    },
+    "model_assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["node", "field"],
+        "additionalProperties": false,
+        "properties": {
+          "node": { "type": "string" },
+          "field": { "type": "string" }
+        }
+      }
+    },
+    "mention_format": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "image": { "type": "string", "minLength": 1 },
+        "video": { "type": "string", "minLength": 1 },
+        "audio": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

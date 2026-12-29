@@ -1,0 +1,211 @@
+{
+  "id": "recavsr-upscale",
+  "name": "ReCaVSR Upscale",
+  "short_name": "ReCaVSR",
+  "model_family": "recavsr",
+  "family_label": "ReCaVSR",
+  "variant_label": "INT8",
+  "variant_order": 0,
+  "description": "Super-resolução rápida de vídeo (1 passo) preservando áudio e fps originais.",
+  "group": "upscale",
+  "zone": "rail",
+  "source_workflow": "Finais/ReCaVSR Upscale.json",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "c5d76a38108412fde6e820a6208d8cebcae3d8b1d4c56ca9d9fa728787e71cf1",
+  "output_kind": "video",
+  "output_nodes": [
+    "4"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": false,
+  "modules": [
+    {
+      "id": "source",
+      "kind": "upscale_video",
+      "label": "Vídeo de origem"
+    },
+    {
+      "id": "controls",
+      "kind": "controls",
+      "label": "Upscale"
+    }
+  ],
+  "params": [
+    {
+      "key": "scale",
+      "module": "controls",
+      "type": "select",
+      "label": "Escala",
+      "section": "composer",
+      "default": "2",
+      "options": [
+        {
+          "value": "1.5",
+          "label": "1.5×"
+        },
+        {
+          "value": "2",
+          "label": "2×"
+        },
+        {
+          "value": "3",
+          "label": "3×"
+        },
+        {
+          "value": "4",
+          "label": "4×"
+        }
+      ]
+    },
+    {
+      "key": "color_fix",
+      "module": "controls",
+      "type": "select",
+      "label": "Cor",
+      "section": "params",
+      "default": "none",
+      "options": [
+        {
+          "value": "none",
+          "label": "Sem correção"
+        },
+        {
+          "value": "adain",
+          "label": "AdaIN"
+        },
+        {
+          "value": "wavelet",
+          "label": "Wavelet"
+        }
+      ]
+    },
+    {
+      "key": "seed",
+      "module": "controls",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1
+    },
+    {
+      "key": "decoder",
+      "module": "controls",
+      "type": "select",
+      "label": "Decoder",
+      "section": "advanced",
+      "default": "flashdecoder",
+      "options": [
+        {
+          "value": "flashdecoder",
+          "label": "FlashDecoder"
+        },
+        {
+          "value": "vae",
+          "label": "VAE"
+        }
+      ]
+    },
+    {
+      "key": "kernels",
+      "module": "controls",
+      "type": "select",
+      "label": "Kernels",
+      "section": "advanced",
+      "default": "fast",
+      "options": [
+        {
+          "value": "fast",
+          "label": "Fast"
+        },
+        {
+          "value": "exact",
+          "label": "Exact"
+        }
+      ]
+    },
+    {
+      "key": "encoder",
+      "module": "controls",
+      "type": "select",
+      "label": "Encoder",
+      "section": "advanced",
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "hevc nvenc",
+          "label": "HEVC NVENC"
+        },
+        {
+          "value": "h264 nvenc",
+          "label": "H.264 NVENC"
+        },
+        {
+          "value": "h264",
+          "label": "H.264"
+        }
+      ]
+    },
+    {
+      "key": "kv_offload",
+      "module": "controls",
+      "type": "boolean",
+      "label": "KV Offload (VRAM)",
+      "section": "advanced",
+      "default": true
+    }
+  ],
+  "bindings": [
+    {
+      "param": "scale",
+      "node": "3",
+      "field": "scale",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "color_fix",
+      "node": "3",
+      "field": "color_fix",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "seed",
+      "node": "3",
+      "field": "seed",
+      "expected_type": "INT"
+    },
+    {
+      "param": "decoder",
+      "node": "3",
+      "field": "decoder",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "kernels",
+      "node": "3",
+      "field": "kernels",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "encoder",
+      "node": "3",
+      "field": "encoder",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "kv_offload",
+      "node": "3",
+      "field": "kv_offload",
+      "expected_type": "BOOLEAN"
+    }
+  ],
+  "model_assets": [
+    {
+      "node": "2",
+      "field": "transformer"
+    }
+  ]
+}

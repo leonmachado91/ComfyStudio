@@ -1,0 +1,27 @@
+# Dependencies & build outputs
+node_modules/
+web/dist/
+*.log
+
+# Local environment & runtime data
+.env
+.env.*
+!.env.example
+data/
+
+# Personal user apps (only .gitkeep is tracked; see examples/apps/ for reference apps)
+apps/*
+!apps/.gitkeep
+
+# Local planning artifacts & personal migration/import scripts
+.hermes/
+docs/features/
+scripts/loras_organize.py
+scripts/import-cinema-atlas.ts
+scripts/cinema-atlas-overrides.json
+
+# OS & Python caches
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

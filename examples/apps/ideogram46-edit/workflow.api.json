@@ -1,0 +1,171 @@
+{
+  "201": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "ideogram_4.6_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "202": {
+    "class_type": "ModelAttentionBackend",
+    "inputs": {
+      "model": ["201", 0],
+      "attention": "comfy kitchen attention"
+    }
+  },
+  "203": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "type": "ideogram4",
+      "device": "default"
+    }
+  },
+  "204": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    }
+  },
+  "217": {
+    "class_type": "Ideogram4OptimizationsKJ",
+    "inputs": {
+      "model": ["202", 0],
+      "chunk_ffn": true,
+      "ffn_chunks": 2,
+      "ffn_seq_threshold": 1536,
+      "bf16_rope": false
+    }
+  },
+  "311": {
+    "class_type": "SpectrumApplyIdeogram4",
+    "inputs": {
+      "model": ["217", 0],
+      "enabled": true,
+      "blend_weight": 0.5,
+      "degree": 1,
+      "ridge_lambda": 0.1,
+      "window_size": 2,
+      "flex_window": 0.75,
+      "warmup_steps": 3,
+      "tail_actual_steps": 1,
+      "max_history": 8,
+      "debug": false,
+      "history_storage": "system_ram",
+      "bootstrap_first_forecast": false,
+      "max_consecutive_forecasts": 2,
+      "forecast_target": "output"
+    }
+  },
+  "15": {
+    "class_type": "MiniMaxH3EasyMediaLoader",
+    "inputs": {
+      "media_state": "{\"images\":[],\"audios\":[],\"videos\":[]}"
+    }
+  },
+  "209": {
+    "class_type": "ResolutionSelector",
+    "inputs": {
+      "aspect_ratio": "1:1 (Square)",
+      "megapixels": 1,
+      "multiple": 32
+    }
+  },
+  "210": {
+    "class_type": "GalleryToIdeogram46Encode",
+    "inputs": {
+      "clip": ["203", 0],
+      "vae": ["204", 0],
+      "prompt": "",
+      "width": ["209", 0],
+      "height": ["209", 1],
+      "match_reference": true,
+      "use_magic_prompt": false,
+      "magic_seed": 42,
+      "media": ["15", 0],
+      "reference_megapixels": 0
+    }
+  },
+  "4502": {
+    "class_type": "LeonH3StageCleanup",
+    "inputs": {
+      "anything": ["210", 0],
+      "unload_models": true,
+      "drain_text_encoder_ram": true
+    }
+  },
+  "301": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 42
+    }
+  },
+  "302": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": ["311", 0],
+      "conditioning": ["4502", 0]
+    }
+  },
+  "303": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "304": {
+    "class_type": "Ideogram4Scheduler",
+    "inputs": {
+      "steps": 12,
+      "width": ["210", 4],
+      "height": ["210", 5],
+      "mu": 1.25,
+      "std": 2.25,
+      "alpha": 0.25
+    }
+  },
+  "305": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": ["301", 0],
+      "guider": ["302", 0],
+      "sampler": ["303", 0],
+      "sigmas": ["304", 0],
+      "latent_image": ["210", 1]
+    }
+  },
+  "306": {
+    "class_type": "LeonH3StageCleanup",
+    "inputs": {
+      "anything": ["305", 0],
+      "unload_models": true,
+      "drain_text_encoder_ram": true
+    }
+  },
+  "307": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["306", 0],
+      "vae": ["204", 0]
+    }
+  },
+  "308": {
+    "class_type": "Ideogram46OptionalSnapback",
+    "inputs": {
+      "image": ["307", 0],
+      "enable": true,
+      "change_threshold": 15,
+      "blur": 8,
+      "feather": 60,
+      "shade_match": true,
+      "reference": ["210", 2]
+    }
+  },
+  "309": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["308", 0],
+      "filename_prefix": "comfystudio/ideogram46_edit_"
+    }
+  }
+}

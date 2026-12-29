@@ -1,0 +1,255 @@
+{
+  "31": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "minimax_h3_image_pruned_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "3484": {
+    "class_type": "ModelAttentionBackend",
+    "inputs": {
+      "model": [
+        "31",
+        0
+      ],
+      "attention": "comfy kitchen attention"
+    }
+  },
+  "3501": {
+    "class_type": "H3ImageSteering",
+    "inputs": {
+      "model": [
+        "3484",
+        0
+      ],
+      "strength": 0.7,
+      "steps": "0"
+    }
+  },
+  "32": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "p-h3-image_text_encoder_int8_convrot.safetensors",
+      "type": "minimax",
+      "device": "default"
+    }
+  },
+  "33": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ostris_h3_image_vae_fp16.safetensors"
+    }
+  },
+  "3476": {
+    "class_type": "MiniMaxH3EasyMediaLoader",
+    "inputs": {
+      "media_state": "{\"images\":[],\"audios\":[],\"videos\":[]}"
+    }
+  },
+  "3458": {
+    "class_type": "MiniMaxH3EasyMediaSplitter",
+    "inputs": {
+      "media_bundle": [
+        "3476",
+        0
+      ],
+      "image_count": 4,
+      "video_count": 0,
+      "audio_count": 0,
+      "empty_output_mode": "allow_none"
+    }
+  },
+  "3472": {
+    "class_type": "PrimitiveFloat",
+    "inputs": {
+      "value": 1.0
+    }
+  },
+  "3456": {
+    "class_type": "H3ImageResolutionSelector",
+    "inputs": {
+      "aspect_ratio": "2:3 (Portrait Photo)",
+      "megapixels": [
+        "3472",
+        0
+      ],
+      "multiple": 32
+    }
+  },
+  "3465": {
+    "class_type": "ImageScaleToTotalPixels",
+    "inputs": {
+      "image": [
+        "3458",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "megapixels": [
+        "3472",
+        0
+      ],
+      "resolution_steps": 32
+    }
+  },
+  "3466": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": [
+        "3465",
+        0
+      ]
+    }
+  },
+  "3468": {
+    "class_type": "LazySwitch2 (obvpm)",
+    "inputs": {
+      "boolean": true,
+      "on_false_value_1": [
+        "3456",
+        0
+      ],
+      "on_false_value_2": [
+        "3456",
+        1
+      ],
+      "on_true_value_1": [
+        "3466",
+        0
+      ],
+      "on_true_value_2": [
+        "3466",
+        1
+      ]
+    }
+  },
+  "34": {
+    "class_type": "MiniMaxH3ImageConditioning",
+    "inputs": {
+      "clip": [
+        "32",
+        0
+      ],
+      "vae": [
+        "33",
+        0
+      ],
+      "images.image_0": [
+        "3458",
+        0
+      ],
+      "prompt": "",
+      "width": [
+        "3468",
+        0
+      ],
+      "height": [
+        "3468",
+        1
+      ],
+      "images.image_1": [
+        "3458",
+        1
+      ],
+      "images.image_2": [
+        "3458",
+        2
+      ],
+      "images.image_3": [
+        "3458",
+        3
+      ]
+    }
+  },
+  "3502": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "3501",
+        0
+      ],
+      "conditioning": [
+        "34",
+        0
+      ]
+    }
+  },
+  "3503": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler_ancestral"
+    }
+  },
+  "3504": {
+    "class_type": "H3ImageSampler",
+    "inputs": {
+      "plan": "RNmid",
+      "custom_plan": "SSRRRS",
+      "s_noise": 0.95,
+      "sampler": [
+        "3503",
+        0
+      ]
+    }
+  },
+  "3505": {
+    "class_type": "ManualSigmas",
+    "inputs": {
+      "sigmas": "1.0, 0.9675236940383911, 0.8875485062599182, 0.75, 0.5327739119529724, 0.23200887441635132, 0.0"
+    }
+  },
+  "3506": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 42
+    }
+  },
+  "3507": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "3506",
+        0
+      ],
+      "guider": [
+        "3502",
+        0
+      ],
+      "sampler": [
+        "3504",
+        0
+      ],
+      "sigmas": [
+        "3505",
+        0
+      ],
+      "latent_image": [
+        "34",
+        1
+      ]
+    }
+  },
+  "37": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "3507",
+        0
+      ],
+      "vae": [
+        "33",
+        0
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "37",
+        0
+      ],
+      "filename_prefix": "comfystudio/h3_official_edit_"
+    }
+  }
+}

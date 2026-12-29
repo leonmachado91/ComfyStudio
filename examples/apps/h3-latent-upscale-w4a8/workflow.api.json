@@ -1,0 +1,369 @@
+{
+  "2705": {
+    "class_type": "TuringUtilsConvRotDiffusionModelLoader",
+    "inputs": {
+      "unet_name": "Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_pruned_w4a8_mixed.safetensors",
+      "force_int8_gemm": false,
+      "patch_attention": "w8a8"
+    }
+  },
+  "2712": {
+    "class_type": "MiniMaxH3SigmaShift",
+    "inputs": {
+      "model": [
+        "2705",
+        0
+      ],
+      "shift_video": 12,
+      "shift_audio": 3
+    }
+  },
+  "3117": {
+    "class_type": "ModelAttentionBackend",
+    "inputs": {
+      "model": [
+        "2712",
+        0
+      ],
+      "attention": "comfy kitchen attention"
+    }
+  },
+  "3120": {
+    "class_type": "LeonH3MemoryOptimization",
+    "inputs": {
+      "model": [
+        "3117",
+        0
+      ],
+      "fused_qkv": "auto",
+      "mlp_memory": "auto",
+      "chunk_rows": 4096,
+      "preserve_precision": true,
+      "precision_mode": "Preserve native",
+      "qkv_streaming_mode": "Auto",
+      "embedding_memory_mode": "Auto",
+      "kitchen_v_memory_mode": "Standard"
+    }
+  },
+  "3188": {
+    "class_type": "LeonH3SparseAttentionAdvanced",
+    "inputs": {
+      "model": [
+        "3120",
+        0
+      ],
+      "video_budget": 0.4,
+      "early_steps": 1,
+      "early_kv": 0.4,
+      "late_steps": 1,
+      "late_kv": 0.4,
+      "backend": "Kitchen INT8",
+      "early_schedule": "Hold",
+      "video_token_order": "1x8x8"
+    }
+  },
+  "2702": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
+      "type": "minimax",
+      "device": "default"
+    }
+  },
+  "2703": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "pie_h3_fast24_mt_int8_convrot_fullenc.safetensors"
+    }
+  },
+  "2704": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    }
+  },
+  "2706": {
+    "class_type": "MiniMaxH3EasyModelAdapter",
+    "inputs": {
+      "text_encoder": [
+        "2702",
+        0
+      ],
+      "video_vae": [
+        "2703",
+        0
+      ],
+      "audio_vae": [
+        "2704",
+        0
+      ],
+      "fl2va_model": [
+        "3188",
+        0
+      ],
+      "ref2va_model": [
+        "3188",
+        0
+      ]
+    }
+  },
+  "2202": {
+    "class_type": "MiniMaxH3EasyMediaLoader",
+    "inputs": {
+      "media_state": "{\"images\":[],\"audios\":[],\"videos\":[]}"
+    }
+  },
+  "2698": {
+    "class_type": "MiniMaxH3Easy",
+    "inputs": {
+      "h3_bundle": [
+        "2706",
+        0
+      ],
+      "media": [
+        "2202",
+        0
+      ],
+      "mode": "reference",
+      "prompt": "",
+      "resolution": "360P",
+      "aspect_ratio": "16:9",
+      "width": 640,
+      "height": 360,
+      "seconds": 3,
+      "advanced": false,
+      "fps": 24,
+      "keyframe_role": "first",
+      "ref_image_size": "match",
+      "reference_mention_mode": "index",
+      "prompt_optimizer_settings": false,
+      "prompt_optimizer_scene_guide": "none"
+    }
+  },
+  "3345": {
+    "class_type": "MiniMaxH3EasyOutput",
+    "inputs": {
+      "h3_context": [
+        "2698",
+        1
+      ]
+    }
+  },
+  "2319": {
+    "class_type": "LeonH3UpscaleInput",
+    "inputs": {
+      "source": "latent",
+      "latent_fps": 24.0,
+      "video_vae": [
+        "3345",
+        2
+      ],
+      "saved_latent": [
+        "3351",
+        0
+      ]
+    }
+  },
+  "2315": {
+    "class_type": "LTXVSeparateAVLatent",
+    "inputs": {
+      "av_latent": [
+        "2319",
+        0
+      ]
+    }
+  },
+  "2317": {
+    "class_type": "MinimaxH3LatentUpscaler3D",
+    "inputs": {
+      "latent": [
+        "2315",
+        0
+      ],
+      "model_name": "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors",
+      "mode": "scale by multiplier",
+      "mode.scale": 2.0,
+      "align": 32,
+      "enable_temporal_chunking": true,
+      "force_unload": true,
+      "device": "cuda",
+      "precision": "fp16"
+    }
+  },
+  "2318": {
+    "class_type": "LTXVConcatAVLatent",
+    "inputs": {
+      "video_latent": [
+        "2317",
+        0
+      ],
+      "audio_latent": [
+        "2315",
+        1
+      ]
+    }
+  },
+  "2313": {
+    "class_type": "MiniMaxH3EasySecondPassConditioning",
+    "inputs": {
+      "h3_context": [
+        "2698",
+        1
+      ],
+      "second_pass_video_latent": [
+        "2317",
+        0
+      ]
+    }
+  },
+  "2312": {
+    "class_type": "LeonH3StageCleanup",
+    "inputs": {
+      "anything": [
+        "2313",
+        0
+      ],
+      "unload_models": true,
+      "drain_text_encoder_ram": true
+    }
+  },
+  "2309": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 42
+    }
+  },
+  "2310": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "2314": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "3188",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 1,
+      "denoise": 0.15
+    }
+  },
+  "3360": {
+    "class_type": "LeonH3UpscaleContinuity",
+    "inputs": {
+      "model": [
+        "3188",
+        0
+      ],
+      "conditioning": [
+        "2312",
+        0
+      ],
+      "latent": [
+        "2318",
+        0
+      ],
+      "noise": [
+        "2309",
+        0
+      ],
+      "sampler": [
+        "2310",
+        0
+      ],
+      "sigmas": [
+        "2314",
+        0
+      ],
+      "cfg": 1.0,
+      "window_mode": "Custom",
+      "window_frames": 56,
+      "overlap_frames": 5,
+      "history_frames": 0,
+      "vram_budget_gb": 0.0
+    }
+  },
+  "2305": {
+    "class_type": "LTXVSeparateAVLatent",
+    "inputs": {
+      "av_latent": [
+        "3360",
+        0
+      ]
+    }
+  },
+  "2306": {
+    "class_type": "LeonH3StageCleanup",
+    "inputs": {
+      "anything": [
+        "2305",
+        0
+      ],
+      "unload_models": true,
+      "drain_text_encoder_ram": false
+    }
+  },
+  "2303": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "2306",
+        0
+      ],
+      "vae": [
+        "3345",
+        2
+      ]
+    }
+  },
+  "2307": {
+    "class_type": "VAEDecodeAudio",
+    "inputs": {
+      "samples": [
+        "2315",
+        1
+      ],
+      "vae": [
+        "3345",
+        3
+      ]
+    }
+  },
+  "2304": {
+    "class_type": "LeonH3UpscaleVideo",
+    "inputs": {
+      "images": [
+        "2303",
+        0
+      ],
+      "source_info": [
+        "2319",
+        1
+      ],
+      "latent_audio": [
+        "2307",
+        0
+      ]
+    }
+  },
+  "3353": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": [
+        "2304",
+        0
+      ],
+      "filename_prefix": "comfystudio/h3-latent-upscale-w4a8_",
+      "format": "auto"
+    }
+  },
+  "3351": {
+    "class_type": "LoadAVLatent",
+    "inputs": {
+      "latent": "av_latents/H3_Basic_Generation_00054_.avlatent"
+    }
+  }
+}

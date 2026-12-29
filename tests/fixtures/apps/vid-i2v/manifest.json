@@ -1,0 +1,85 @@
+{
+  "id": "vid-i2v",
+  "name": "Video I2V",
+  "short_name": "I2V",
+  "model_family": "demo-video",
+  "family_label": "Demo Video",
+  "variant_label": "I2V",
+  "variant_order": 1,
+  "description": "Video fixture with keyframes.",
+  "group": "video",
+  "zone": "rail",
+  "output_kind": "video",
+  "output_nodes": [
+    "3"
+  ],
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt"
+    },
+    {
+      "id": "keyframes",
+      "kind": "keyframes"
+    },
+    {
+      "id": "duration",
+      "kind": "duration"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "default": "",
+      "draft_key": "prompt"
+    },
+    {
+      "key": "media_refs",
+      "module": "keyframes",
+      "type": "media_refs",
+      "label": "Frames",
+      "default": [],
+      "draft_key": "media_refs"
+    },
+    {
+      "key": "seconds",
+      "module": "duration",
+      "type": "number",
+      "label": "Duration",
+      "default": 5,
+      "min": 1,
+      "max": 10
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "default": -1,
+      "draft_key": "seed"
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "1",
+      "field": "text",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "seed",
+      "node": "2",
+      "field": "seed",
+      "expected_type": "INT"
+    }
+  ],
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "5b317c89a73afc0216f0d752280432dd5fe3151350c8137fd3ffa2905c86f67c"
+}

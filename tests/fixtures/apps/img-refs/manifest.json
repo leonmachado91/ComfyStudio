@@ -1,0 +1,134 @@
+{
+  "id": "img-refs",
+  "name": "Image Refs",
+  "short_name": "Refs",
+  "model_family": "demo-t2i",
+  "family_label": "Demo T2I",
+  "variant_label": "Refs",
+  "variant_order": 2,
+  "description": "Image generation fixture with media_refs and aspect_lock.",
+  "group": "image-gen",
+  "zone": "rail",
+  "output_kind": "image",
+  "output_nodes": [
+    "5"
+  ],
+  "refine_multimodal": true,
+  "mention_format": {
+    "image": "<Picture {n}>",
+    "video": "<Video {n}>",
+    "audio": "<Audio {n}>"
+  },
+  "aspect_lock": {
+    "param": "lock_ref_aspect",
+    "requires_media_ref": true,
+    "node": "3",
+    "field": "batch_size",
+    "value": 1
+  },
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt"
+    },
+    {
+      "id": "media_refs",
+      "kind": "media_refs",
+      "options": {
+        "max": 4,
+        "accept": "image/*"
+      }
+    },
+    {
+      "id": "dimensions",
+      "kind": "dimensions"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "default": "",
+      "draft_key": "prompt"
+    },
+    {
+      "key": "media_refs",
+      "module": "media_refs",
+      "type": "media_refs",
+      "label": "Refs",
+      "default": [],
+      "draft_key": "media_refs"
+    },
+    {
+      "key": "aspect_ratio",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Aspect",
+      "default": "1:1",
+      "options": [
+        "1:1",
+        "16:9"
+      ],
+      "draft_key": "aspect_ratio"
+    },
+    {
+      "key": "lock_ref_aspect",
+      "module": "dimensions",
+      "type": "boolean",
+      "label": "Lock Aspect",
+      "default": false,
+      "draft_key": "lock_ref_aspect"
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Steps",
+      "default": 12,
+      "min": 1,
+      "max": 40
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "default": -1,
+      "draft_key": "seed"
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "2",
+      "field": "text",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "media_refs",
+      "node": "1",
+      "field": "image",
+      "expected_type": "MEDIA_STATE"
+    },
+    {
+      "param": "steps",
+      "node": "4",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "seed",
+      "node": "4",
+      "field": "seed",
+      "expected_type": "INT"
+    }
+  ],
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "5e6553397706d476278dd6276167f4fe935153dd81dead382fa9bae605514a5a"
+}

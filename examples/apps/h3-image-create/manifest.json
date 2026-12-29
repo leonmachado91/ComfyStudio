@@ -1,0 +1,367 @@
+{
+  "id": "h3-image-create",
+  "name": "H3 Image Create (P-H3 SingV3 INT8)",
+  "short_name": "H3 INT8",
+  "model_family": "h3-image",
+  "family_label": "H3-Image",
+  "variant_label": "P-H3 SingV3 INT8",
+  "variant_order": 0,
+  "description": "Motor H3 INT8 com P-H3 Singularity + Hyperflow, atenção esparsa e suporte a referências.",
+  "group": "image-gen",
+  "zone": "rail",
+  "source_workflow": "Finais/H3 Image Create V3.json",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "4834984433e7cf497c66289de56da0d1d01943e9eb809111459721ae3ebfc86f",
+  "output_kind": "image",
+  "output_nodes": [
+    "2989"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "mention_format": {
+    "image": "<Picture {n}>",
+    "video": "<Video {n}>",
+    "audio": "<Audio {n}>"
+  },
+  "refine_system_prompt": "Refine the user idea into a vivid, natural English prompt for MiniMax H3 / P-H3 Image generation. Describe subject, framing, textures, lighting, mood, and any edit instructions on reference images cleanly. Preserve explicit tags like <Picture 1>, <Picture 2>, <Video 1>, <Audio 1> verbatim. Return only the refined prompt.",
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "3195",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "3117",
+        "input": "model"
+      }
+    ],
+    "base_model_hint": "minimax"
+  },
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Prompt"
+    },
+    {
+      "id": "media_refs",
+      "kind": "media_refs",
+      "label": "Referências",
+      "options": {
+        "max": 4
+      }
+    },
+    {
+      "id": "lora_stack",
+      "kind": "lora_stack",
+      "label": "LoRAs"
+    },
+    {
+      "id": "dimensions",
+      "kind": "dimensions",
+      "label": "Dimensões"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Avançado"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": true
+    },
+    {
+      "key": "media_refs",
+      "module": "media_refs",
+      "type": "media_refs",
+      "label": "Referências",
+      "section": "composer",
+      "default": [],
+      "draft_key": "media_refs"
+    },
+    {
+      "key": "loras",
+      "module": "lora_stack",
+      "type": "loras",
+      "label": "LoRAs",
+      "section": "composer",
+      "default": []
+    },
+    {
+      "key": "aspect_ratio",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Proporção",
+      "section": "params",
+      "default": "2:3",
+      "draft_key": "aspect_ratio",
+      "options": [
+        {
+          "value": "1:1",
+          "label": "1:1",
+          "icon": "square"
+        },
+        {
+          "value": "2:3",
+          "label": "2:3",
+          "icon": "portrait"
+        },
+        {
+          "value": "3:2",
+          "label": "3:2",
+          "icon": "landscape"
+        },
+        {
+          "value": "3:4",
+          "label": "3:4",
+          "icon": "portrait"
+        },
+        {
+          "value": "4:3",
+          "label": "4:3",
+          "icon": "landscape"
+        },
+        {
+          "value": "9:16",
+          "label": "9:16",
+          "icon": "tall"
+        },
+        {
+          "value": "16:9",
+          "label": "16:9",
+          "icon": "wide"
+        },
+        {
+          "value": "21:9",
+          "label": "21:9",
+          "icon": "ultrawide"
+        }
+      ]
+    },
+    {
+      "key": "lock_ref_aspect",
+      "module": "dimensions",
+      "type": "boolean",
+      "label": "Seguir ref 1",
+      "section": "params",
+      "default": false,
+      "draft_key": "lock_ref_aspect"
+    },
+    {
+      "key": "megapixels",
+      "module": "dimensions",
+      "type": "number",
+      "label": "Megapixels",
+      "section": "params",
+      "default": 1,
+      "min": 0.5,
+      "max": 32,
+      "step": 0.5,
+      "draft_key": "megapixels"
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 8,
+      "min": 2,
+      "max": 32,
+      "step": 1
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "sampler_name",
+      "module": "sampling",
+      "type": "select",
+      "label": "Sampler",
+      "section": "advanced",
+      "default": "euler",
+      "options": [
+        {
+          "value": "euler",
+          "label": "euler"
+        },
+        {
+          "value": "lcm",
+          "label": "lcm"
+        },
+        {
+          "value": "heun",
+          "label": "heun"
+        },
+        {
+          "value": "dpm_2",
+          "label": "dpm_2"
+        },
+        {
+          "value": "res_multistep",
+          "label": "res_multi"
+        }
+      ]
+    },
+    {
+      "key": "manual_sigmas",
+      "module": "model",
+      "type": "boolean",
+      "label": "Sigmas P-H3 (8p)",
+      "section": "advanced",
+      "default": true
+    },
+    {
+      "key": "speed",
+      "module": "model",
+      "type": "boolean",
+      "label": "SPEED (neural)",
+      "section": "advanced",
+      "default": false
+    },
+    {
+      "key": "spectrum",
+      "module": "model",
+      "type": "boolean",
+      "label": "Spectrum",
+      "section": "advanced",
+      "default": false
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "14",
+      "field": "prompt",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "media_refs",
+      "node": "15",
+      "field": "media_state",
+      "expected_type": "MEDIA_STATE"
+    },
+    {
+      "param": "aspect_ratio",
+      "node": "14",
+      "field": "aspect",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "megapixels",
+      "node": "14",
+      "field": "megapixels",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "steps",
+      "node": "3209",
+      "field": "value",
+      "expected_type": "INT"
+    },
+    {
+      "param": "sampler_name",
+      "node": "4",
+      "field": "sampler_name",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "sampler_name",
+      "node": "19",
+      "field": "sampler_name",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "manual_sigmas",
+      "node": "3183",
+      "field": "boolean",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "seed",
+      "node": "3",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    },
+    {
+      "param": "speed",
+      "node": "20",
+      "field": "switch",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "spectrum",
+      "node": "3119",
+      "field": "enabled",
+      "expected_type": "BOOLEAN"
+    }
+  ],
+  "aspect_lock": {
+    "param": "lock_ref_aspect",
+    "requires_media_ref": true,
+    "node": "14",
+    "field": "aspect",
+    "value": "Tamanho da Imagem"
+  },
+  "model_assets": [
+    {
+      "node": "2705",
+      "field": "unet_name"
+    },
+    {
+      "node": "2702",
+      "field": "clip_name"
+    },
+    {
+      "node": "2703",
+      "field": "vae_name"
+    },
+    {
+      "node": "3195",
+      "field": "stack_json"
+    }
+  ],
+  "speed_profiles": [
+    {
+      "id": "native-8s",
+      "label": "Nativo · 8s",
+      "short_label": "8s",
+      "steps": 8,
+      "default": true
+    }
+  ]
+}

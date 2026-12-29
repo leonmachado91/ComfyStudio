@@ -1,0 +1,381 @@
+{
+  "id": "ideogram46-outpaint",
+  "name": "Ideogram 4.6 Outpaint",
+  "short_name": "Ideogram Outpaint",
+  "model_family": "ideogram46-outpaint",
+  "family_label": "Ideogram 4.6",
+  "variant_label": "Outpaint · 12 Steps",
+  "variant_order": 0,
+  "description": "Expande qualquer lado ou endireita fotos rotacionadas com Ideogram 4.6 + LoRA Outpaint e Snapback fiel.",
+  "group": "image-outpaint",
+  "zone": "rail",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "e976dada0ce435246ad2880bc3222f296d3c938dbf76dbca6011c4127d068c8a",
+  "server_entry": "server.ts",
+  "output_kind": "image",
+  "output_nodes": [
+    "23"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "refine_system_prompt": "Inspect this image padded with solid gray (#808080). Describe in one plain English sentence what naturally belongs in the gray area to seamlessly extend the scene. Do not repeat generic outpaint instructions. Return only that short sentence.",
+  "modules": [
+    {
+      "id": "outpaint_canvas",
+      "kind": "outpaint_canvas",
+      "label": "Canvas de Outpaint",
+      "options": {
+        "preserveResolution": true,
+        "nativeSnapback": true
+      }
+    },
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Cena nova (opcional)"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Outpaint"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Cena nova (opcional)",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": false
+    },
+    {
+      "key": "pad_left",
+      "module": "outpaint_canvas",
+      "type": "integer",
+      "label": "Esquerda (px)",
+      "section": "model",
+      "default": 0,
+      "min": 0,
+      "max": 8192,
+      "step": 1
+    },
+    {
+      "key": "pad_right",
+      "module": "outpaint_canvas",
+      "type": "integer",
+      "label": "Direita (px)",
+      "section": "model",
+      "default": 0,
+      "min": 0,
+      "max": 8192,
+      "step": 1
+    },
+    {
+      "key": "pad_top",
+      "module": "outpaint_canvas",
+      "type": "integer",
+      "label": "Topo (px)",
+      "section": "model",
+      "default": 0,
+      "min": 0,
+      "max": 8192,
+      "step": 1
+    },
+    {
+      "key": "pad_bottom",
+      "module": "outpaint_canvas",
+      "type": "integer",
+      "label": "Base (px)",
+      "section": "model",
+      "default": 0,
+      "min": 0,
+      "max": 8192,
+      "step": 1
+    },
+    {
+      "key": "rotate_deg",
+      "module": "outpaint_canvas",
+      "type": "number",
+      "label": "Rotação (°)",
+      "section": "model",
+      "default": 0,
+      "min": -25,
+      "max": 25,
+      "step": 0.5
+    },
+    {
+      "key": "outpaint_max_mp",
+      "module": "model",
+      "type": "number",
+      "label": "Limite de resolução (MP)",
+      "section": "advanced",
+      "default": 2,
+      "min": 0,
+      "max": 32,
+      "step": 0.5
+    },
+    {
+      "key": "outpaint_strength",
+      "module": "model",
+      "type": "number",
+      "label": "Força Outpaint",
+      "section": "params",
+      "default": 0.5,
+      "min": 0.2,
+      "max": 1.2,
+      "step": 0.05
+    },
+    {
+      "key": "feather",
+      "module": "model",
+      "type": "integer",
+      "label": "Suavizar Borda",
+      "section": "params",
+      "default": 24,
+      "min": 0,
+      "max": 128,
+      "step": 2
+    },
+    {
+      "key": "tone_match",
+      "module": "model",
+      "type": "boolean",
+      "label": "Ajustar Tom",
+      "section": "advanced",
+      "default": true
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 12,
+      "min": 2,
+      "max": 24,
+      "step": 1
+    },
+    {
+      "key": "spectrum",
+      "module": "model",
+      "type": "boolean",
+      "label": "Spectrum",
+      "section": "advanced",
+      "default": false
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 4,
+      "step": 1
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "11",
+      "field": "text",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "outpaint_strength",
+      "node": "3",
+      "field": "stack_json",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "feather",
+      "node": "22",
+      "field": "feather",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "tone_match",
+      "node": "22",
+      "field": "shade_match",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "steps",
+      "node": "18",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "spectrum",
+      "node": "5",
+      "field": "enabled",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "seed",
+      "node": "15",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    }
+  ],
+  "model_assets": [
+    {
+      "node": "1",
+      "field": "unet_name"
+    },
+    {
+      "node": "3",
+      "field": "stack_json"
+    },
+    {
+      "node": "6",
+      "field": "clip_name"
+    },
+    {
+      "node": "7",
+      "field": "vae_name"
+    }
+  ],
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "3",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "4",
+        "input": "model"
+      }
+    ]
+  },
+  "speed_profiles": [
+    {
+      "id": "agile-3s",
+      "label": "Ágil · 3s",
+      "short_label": "3s",
+      "steps": 3,
+      "loras": [
+        {
+          "name": "ideogram-4.6\\technical\\ideogram46_3steps_edmd_ladd_rank_64_lora_comfyui.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "17",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "5",
+          "field": "enabled",
+          "value": false
+        },
+        {
+          "node": "4",
+          "field": "chunk_ffn",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "fast-4s",
+      "label": "Rápido · 4s",
+      "short_label": "4s",
+      "steps": 4,
+      "loras": [
+        {
+          "name": "ideogram-4.6\\technical\\ideogram_4.6_yebisu_turbo_4step_lora.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "17",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "5",
+          "field": "enabled",
+          "value": false
+        },
+        {
+          "node": "4",
+          "field": "chunk_ffn",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "balanced-6s",
+      "label": "Equilibrado · 6s",
+      "short_label": "6s",
+      "steps": 6,
+      "loras": [
+        {
+          "name": "ideogram-4.6\\technical\\ideogram_4.6_yebisu_turbo_6step_lora.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "17",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "5",
+          "field": "enabled",
+          "value": false
+        },
+        {
+          "node": "4",
+          "field": "chunk_ffn",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "quality-12s",
+      "label": "Qualidade · 12s",
+      "short_label": "12s",
+      "steps": 12,
+      "default": true,
+      "overrides": [
+        {
+          "node": "17",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "4",
+          "field": "chunk_ffn",
+          "value": true
+        }
+      ]
+    }
+  ]
+}

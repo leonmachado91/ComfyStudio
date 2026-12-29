@@ -1,0 +1,606 @@
+{
+  "id": "h3-ref2va-singv3",
+  "name": "H3 Ref2VA (SingularityV3 Turbo8 INT8)",
+  "short_name": "H3 Ref2VA V3",
+  "model_family": "h3-ref2va",
+  "family_label": "H3 Ref2VA",
+  "variant_label": "SingularityV3 Turbo8 INT8",
+  "variant_order": 2,
+  "description": "Vídeo guiado por referências de imagem, vídeo e áudio com áudio sincronizado (SingularityV3 x 10ErosMax TurboFusion 8-step INT8, sem LoRA).",
+  "group": "video",
+  "zone": "rail",
+  "source_workflow": "Finais/H3 Create V2.9 - SingV3 Turbo8.json",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "6736cb3574319cff3e316900662e2c93c1a27c62994506f621268babafbe9c31",
+  "output_kind": "video",
+  "output_nodes": [
+    "3150"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "refine_system_prompt": "Refine the user idea into one concise English audiovisual prompt for MiniMax H3 reference-to-video (Ref2VA). Use plain-text labels in order: subject_definitions:, summary:, retention_analysis:, detailed_description:, overall_soundscape:, non_diegetic_music: (N/A if none requested). Preserve explicit tags <Picture N>, <Video N>, and <Audio N> verbatim for every supplied reference. Return only the prompt.",
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "2712",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "3117",
+        "input": "model"
+      }
+    ],
+    "base_model_hint": "minimax"
+  },
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Prompt de vídeo"
+    },
+    {
+      "id": "media_refs",
+      "kind": "media_refs",
+      "label": "Referências",
+      "options": {
+        "max": 9,
+        "accept": "image/*,video/*,audio/*"
+      }
+    },
+    {
+      "id": "lora_stack",
+      "kind": "lora_stack",
+      "label": "LoRAs"
+    },
+    {
+      "id": "dimensions",
+      "kind": "dimensions",
+      "label": "Formato"
+    },
+    {
+      "id": "duration",
+      "kind": "duration",
+      "label": "Duração"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Otimizações"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": true
+    },
+    {
+      "key": "media_refs",
+      "module": "media_refs",
+      "type": "media_refs",
+      "label": "Referências (Imagem / Vídeo / Áudio)",
+      "section": "composer",
+      "default": [],
+      "draft_key": "media_refs"
+    },
+    {
+      "key": "loras",
+      "module": "lora_stack",
+      "type": "loras",
+      "label": "LoRAs",
+      "section": "composer",
+      "default": []
+    },
+    {
+      "key": "resolution",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Resolução",
+      "section": "params",
+      "default": "480P",
+      "draft_key": "resolution",
+      "options": [
+        {
+          "value": "360P",
+          "label": "360P"
+        },
+        {
+          "value": "416P",
+          "label": "416P"
+        },
+        {
+          "value": "480P",
+          "label": "480P"
+        },
+        {
+          "value": "540P",
+          "label": "540P"
+        },
+        {
+          "value": "640P",
+          "label": "640P"
+        },
+        {
+          "value": "720P",
+          "label": "720P"
+        },
+        {
+          "value": "768P",
+          "label": "768P"
+        },
+        {
+          "value": "832P",
+          "label": "832P"
+        },
+        {
+          "value": "928P",
+          "label": "928P"
+        },
+        {
+          "value": "1024P",
+          "label": "1024P"
+        },
+        {
+          "value": "1080P",
+          "label": "1080P"
+        }
+      ]
+    },
+    {
+      "key": "aspect_ratio",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Proporção",
+      "section": "params",
+      "default": "16:9",
+      "draft_key": "aspect_ratio",
+      "options": [
+        {
+          "value": "1:1",
+          "label": "1:1",
+          "icon": "square"
+        },
+        {
+          "value": "2:3",
+          "label": "2:3",
+          "icon": "portrait"
+        },
+        {
+          "value": "3:2",
+          "label": "3:2",
+          "icon": "landscape"
+        },
+        {
+          "value": "3:4",
+          "label": "3:4",
+          "icon": "portrait"
+        },
+        {
+          "value": "4:3",
+          "label": "4:3",
+          "icon": "landscape"
+        },
+        {
+          "value": "9:16",
+          "label": "9:16",
+          "icon": "tall"
+        },
+        {
+          "value": "16:9",
+          "label": "16:9",
+          "icon": "wide"
+        },
+        {
+          "value": "21:9",
+          "label": "21:9",
+          "icon": "ultrawide"
+        }
+      ]
+    },
+    {
+      "key": "seconds",
+      "module": "duration",
+      "type": "number",
+      "label": "Duração (s)",
+      "section": "params",
+      "default": 5,
+      "min": 1,
+      "max": 15,
+      "step": 0.5,
+      "draft_key": "seconds"
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 8,
+      "min": 2,
+      "max": 24,
+      "step": 1
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "sampler_name",
+      "module": "sampling",
+      "type": "select",
+      "label": "Sampler",
+      "section": "advanced",
+      "default": "euler",
+      "options": [
+        {
+          "value": "euler",
+          "label": "euler"
+        },
+        {
+          "value": "lcm",
+          "label": "lcm"
+        },
+        {
+          "value": "heun",
+          "label": "heun"
+        },
+        {
+          "value": "dpm_2",
+          "label": "dpm_2"
+        },
+        {
+          "value": "res_multistep",
+          "label": "res_multi"
+        }
+      ]
+    },
+    {
+      "key": "speed",
+      "module": "model",
+      "type": "boolean",
+      "label": "SPEED (neural)",
+      "section": "advanced",
+      "default": true
+    },
+    {
+      "key": "spectrum",
+      "module": "model",
+      "type": "boolean",
+      "label": "Spectrum",
+      "section": "advanced",
+      "default": true
+    },
+    {
+      "key": "use_vsa",
+      "module": "model",
+      "type": "boolean",
+      "label": "VSA (atenção alternativa)",
+      "section": "advanced",
+      "default": false
+    },
+    {
+      "key": "video_budget",
+      "module": "model",
+      "type": "number",
+      "label": "Sparse Kitchen budget",
+      "section": "advanced",
+      "default": 1,
+      "min": 0.1,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "key": "token_order",
+      "module": "model",
+      "type": "select",
+      "label": "Ordem de tokens",
+      "section": "advanced",
+      "default": "Raster (stock H3 order)",
+      "options": [
+        {
+          "value": "1x8x8",
+          "label": "1x8x8"
+        },
+        {
+          "value": "Raster (stock H3 order)",
+          "label": "Raster"
+        }
+      ]
+    },
+    {
+      "key": "chunk_rows",
+      "module": "model",
+      "type": "select",
+      "label": "MLP Chunk",
+      "section": "advanced",
+      "default": "4096",
+      "options": [
+        {
+          "value": "512",
+          "label": "512"
+        },
+        {
+          "value": "1024",
+          "label": "1024"
+        },
+        {
+          "value": "2048",
+          "label": "2048"
+        },
+        {
+          "value": "4096",
+          "label": "4096"
+        }
+      ]
+    },
+    {
+      "key": "attention_memory",
+      "module": "model",
+      "type": "select",
+      "label": "Memória de atenção",
+      "section": "advanced",
+      "default": "Standard",
+      "options": [
+        {
+          "value": "Standard",
+          "label": "Standard"
+        },
+        {
+          "value": "Lower VRAM (slower)",
+          "label": "Lower VRAM"
+        }
+      ]
+    },
+    {
+      "key": "speed_resolution",
+      "module": "model",
+      "type": "number",
+      "label": "SPEED escala inicial",
+      "section": "advanced",
+      "default": 0.52,
+      "min": 0.25,
+      "max": 0.9,
+      "step": 0.02
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 4,
+      "step": 1
+    },
+    {
+      "key": "ref_image_size",
+      "module": "model",
+      "type": "select",
+      "label": "Tamanho das refs",
+      "section": "advanced",
+      "default": "match",
+      "options": [
+        {
+          "value": "match",
+          "label": "Match"
+        },
+        {
+          "value": "1k",
+          "label": "1K"
+        },
+        {
+          "value": "1.5k",
+          "label": "1.5K"
+        },
+        {
+          "value": "2k",
+          "label": "2K"
+        },
+        {
+          "value": "original",
+          "label": "Original"
+        }
+      ]
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "2698",
+      "field": "prompt",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "resolution",
+      "node": "2698",
+      "field": "resolution",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "aspect_ratio",
+      "node": "2698",
+      "field": "aspect_ratio",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "seconds",
+      "node": "2698",
+      "field": "seconds",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "steps",
+      "node": "32",
+      "field": "value",
+      "expected_type": "INT"
+    },
+    {
+      "param": "seed",
+      "node": "2729",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    },
+    {
+      "param": "sampler_name",
+      "node": "2744",
+      "field": "sampler_name",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "sampler_name",
+      "node": "2725",
+      "field": "sampler_name",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "speed",
+      "node": "3142",
+      "field": "switch",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "spectrum",
+      "node": "3119",
+      "field": "enabled",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "use_vsa",
+      "node": "3190",
+      "field": "switch",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "video_budget",
+      "node": "3188",
+      "field": "video_budget",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "token_order",
+      "node": "3188",
+      "field": "video_token_order",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "chunk_rows",
+      "node": "3120",
+      "field": "chunk_rows",
+      "expected_type": "INT"
+    },
+    {
+      "param": "attention_memory",
+      "node": "3120",
+      "field": "kitchen_v_memory_mode",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "speed_resolution",
+      "node": "2725",
+      "field": "transition_resolution_1",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "media_refs",
+      "node": "2202",
+      "field": "media_state",
+      "expected_type": "MEDIA_STATE"
+    },
+    {
+      "param": "ref_image_size",
+      "node": "2698",
+      "field": "ref_image_size",
+      "expected_type": "COMBO"
+    }
+  ],
+  "model_assets": [
+    {
+      "node": "2705",
+      "field": "unet_name"
+    },
+    {
+      "node": "2702",
+      "field": "clip_name"
+    },
+    {
+      "node": "2703",
+      "field": "vae_name"
+    },
+    {
+      "node": "2704",
+      "field": "vae_name"
+    }
+  ],
+  "mention_format": {
+    "image": "<Picture {n}>",
+    "video": "<Video {n}>",
+    "audio": "<Audio {n}>"
+  },
+  "speed_profiles": [
+    {
+      "id": "draft-2s",
+      "label": "Rascunho · 2s",
+      "short_label": "2s",
+      "steps": 2,
+      "loras": [
+        {
+          "name": "minimax-h3\\technical\\minimax_h3_pdmd_2step_lora_avg_rank_38_bf16.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "2744",
+          "field": "sampler_name",
+          "value": "euler"
+        }
+      ]
+    },
+    {
+      "id": "fast-4s",
+      "label": "Rápido · 4s",
+      "short_label": "4s",
+      "steps": 4,
+      "loras": [
+        {
+          "name": "minimax-h3\\technical\\pika_h3_flex_turbo_4step_ref2va_lite_r32.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "2744",
+          "field": "sampler_name",
+          "value": "lcm"
+        }
+      ]
+    },
+    {
+      "id": "native-8s",
+      "label": "Nativo · 8s",
+      "short_label": "8s",
+      "steps": 8,
+      "default": true
+    }
+  ]
+}

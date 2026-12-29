@@ -1,0 +1,593 @@
+{
+  "id": "ideogram46-edit",
+  "name": "Ideogram 4.6 Edit",
+  "short_name": "Ideogram Edit",
+  "model_family": "ideogram-4.6-edit",
+  "family_label": "Ideogram 4.6",
+  "variant_label": "Edit · 12 Steps + Spectrum",
+  "variant_order": 0,
+  "description": "Edição guiada por prompt com máscara tradicional (inpaint no latente), Snapback opcional e referências extras.",
+  "group": "image-edit",
+  "zone": "rail",
+  "source_workflow": "Finais/Ideogram 4.6 Create V2.json",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "22652c19e3453eddf9377803fa25d52242e4c4fab1951bd1ca0ab7381d8f89e5",
+  "output_kind": "image",
+  "output_nodes": [
+    "309"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "mention_format": {
+    "image": "image {n}"
+  },
+  "refine_system_prompt": "Refine the user editing instruction into a sharp, clear English edit prompt for Ideogram 4.6. When a mask image is provided, focus the described change strictly inside the WHITE masked region while keeping the BLACK region natural and consistent. Preserve explicit references like image 1 (base image) and image 2 (reference image) accurately, and keep any quoted text verbatim. Return only the refined prompt text.",
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "202",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "217",
+        "input": "model"
+      }
+    ],
+    "base_model_hint": "ideogram"
+  },
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Prompt"
+    },
+    {
+      "id": "media_refs",
+      "kind": "media_refs",
+      "label": "Referências",
+      "options": {
+        "max": 4
+      }
+    },
+    {
+      "id": "mask_paint",
+      "kind": "mask_paint",
+      "label": "Máscara"
+    },
+    {
+      "id": "lora_stack",
+      "kind": "lora_stack",
+      "label": "LoRAs"
+    },
+    {
+      "id": "dimensions",
+      "kind": "dimensions",
+      "label": "Dimensões"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "compare_view",
+      "kind": "compare_view",
+      "label": "Comparar"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Avançado"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": true
+    },
+    {
+      "key": "media_refs",
+      "module": "media_refs",
+      "type": "media_refs",
+      "label": "Referências",
+      "section": "composer",
+      "default": [],
+      "draft_key": "media_refs"
+    },
+    {
+      "key": "loras",
+      "module": "lora_stack",
+      "type": "loras",
+      "label": "LoRAs",
+      "section": "composer",
+      "default": []
+    },
+    {
+      "key": "aspect_ratio",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Proporção",
+      "section": "params",
+      "default": "1:1 (Square)",
+      "draft_key": "aspect_ratio",
+      "options": [
+        {
+          "value": "1:1 (Square)",
+          "label": "1:1",
+          "icon": "square"
+        },
+        {
+          "value": "2:3 (Portrait Photo)",
+          "label": "2:3",
+          "icon": "portrait"
+        },
+        {
+          "value": "3:2 (Photo)",
+          "label": "3:2",
+          "icon": "landscape"
+        },
+        {
+          "value": "3:4 (Portrait Standard)",
+          "label": "3:4",
+          "icon": "portrait"
+        },
+        {
+          "value": "4:3 (Standard)",
+          "label": "4:3",
+          "icon": "landscape"
+        },
+        {
+          "value": "9:16 (Portrait Widescreen)",
+          "label": "9:16",
+          "icon": "tall"
+        },
+        {
+          "value": "16:9 (Widescreen)",
+          "label": "16:9",
+          "icon": "wide"
+        },
+        {
+          "value": "21:9 (Ultrawide)",
+          "label": "21:9",
+          "icon": "ultrawide"
+        }
+      ]
+    },
+    {
+      "key": "lock_ref_aspect",
+      "module": "dimensions",
+      "type": "boolean",
+      "label": "Seguir ref 1",
+      "section": "params",
+      "default": true,
+      "draft_key": "lock_ref_aspect"
+    },
+    {
+      "key": "megapixels",
+      "module": "dimensions",
+      "type": "number",
+      "label": "Megapixels",
+      "section": "params",
+      "default": 1,
+      "min": 0.5,
+      "max": 32,
+      "step": 0.5,
+      "draft_key": "megapixels"
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 12,
+      "min": 2,
+      "max": 32,
+      "step": 1
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "base_max_mp",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Resolução base",
+      "section": "advanced",
+      "default": "0",
+      "options": [
+        {
+          "value": "0",
+          "label": "Orig"
+        },
+        {
+          "value": "1.5",
+          "label": "1.5 MP"
+        },
+        {
+          "value": "2",
+          "label": "2.0 MP"
+        },
+        {
+          "value": "3",
+          "label": "3.0 MP"
+        },
+        {
+          "value": "4",
+          "label": "4.0 MP"
+        }
+      ]
+    },
+    {
+      "key": "sampler_name",
+      "module": "sampling",
+      "type": "select",
+      "label": "Sampler",
+      "section": "advanced",
+      "default": "euler",
+      "options": [
+        {
+          "value": "euler",
+          "label": "euler"
+        },
+        {
+          "value": "euler_ancestral",
+          "label": "euler_a"
+        },
+        {
+          "value": "heun",
+          "label": "heun"
+        },
+        {
+          "value": "dpm_2",
+          "label": "dpm_2"
+        },
+        {
+          "value": "lcm",
+          "label": "lcm"
+        }
+      ]
+    },
+    {
+      "key": "mask_expand",
+      "module": "mask_paint",
+      "type": "integer",
+      "label": "Expansão máscara",
+      "section": "advanced",
+      "default": 8,
+      "min": -32,
+      "max": 64,
+      "step": 1
+    },
+    {
+      "key": "mask_blur",
+      "module": "mask_paint",
+      "type": "integer",
+      "label": "Suavidade máscara",
+      "section": "advanced",
+      "default": 12,
+      "min": 0,
+      "max": 64,
+      "step": 1
+    },
+    {
+      "key": "snapback",
+      "module": "model",
+      "type": "boolean",
+      "label": "Snapback",
+      "section": "advanced",
+      "default": true
+    },
+    {
+      "key": "snapback_feather",
+      "module": "model",
+      "type": "integer",
+      "label": "Suavidade Snapback",
+      "section": "advanced",
+      "default": 60,
+      "min": 0,
+      "max": 256,
+      "step": 4
+    },
+    {
+      "key": "spectrum",
+      "module": "model",
+      "type": "boolean",
+      "label": "Spectrum",
+      "section": "advanced",
+      "default": true
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "210",
+      "field": "prompt",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "media_refs",
+      "node": "15",
+      "field": "media_state",
+      "expected_type": "MEDIA_STATE"
+    },
+    {
+      "param": "aspect_ratio",
+      "node": "209",
+      "field": "aspect_ratio",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "megapixels",
+      "node": "209",
+      "field": "megapixels",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "steps",
+      "node": "304",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "sampler_name",
+      "node": "303",
+      "field": "sampler_name",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "seed",
+      "node": "301",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    },
+    {
+      "param": "snapback",
+      "node": "308",
+      "field": "enable",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "snapback_feather",
+      "node": "308",
+      "field": "feather",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "spectrum",
+      "node": "311",
+      "field": "enabled",
+      "expected_type": "BOOLEAN"
+    }
+  ],
+  "aspect_lock": {
+    "param": "lock_ref_aspect",
+    "requires_media_ref": true,
+    "node": "210",
+    "field": "match_reference",
+    "value": true
+  },
+  "mask_target": {
+    "mode": "latent_inpaint",
+    "latent_consumer": {
+      "node": "305",
+      "input": "latent_image"
+    },
+    "image_source": {
+      "node": "210",
+      "output": 2
+    },
+    "vae_source": {
+      "node": "204",
+      "output": 0
+    },
+    "decoded_source": {
+      "node": "307",
+      "output": 0
+    },
+    "composite_consumers": [
+      {
+        "node": "309",
+        "input": "images"
+      }
+    ],
+    "width_source": {
+      "node": "210",
+      "output": 4
+    },
+    "height_source": {
+      "node": "210",
+      "output": 5
+    },
+    "disable_when_masked": [
+      {
+        "node": "308",
+        "field": "enable",
+        "value": false
+      }
+    ]
+  },
+  "model_assets": [
+    {
+      "node": "201",
+      "field": "unet_name"
+    },
+    {
+      "node": "203",
+      "field": "clip_name"
+    },
+    {
+      "node": "204",
+      "field": "vae_name"
+    }
+  ],
+  "speed_profiles": [
+    {
+      "id": "draft-2s",
+      "label": "Rascunho Ultra · 2s",
+      "short_label": "2s",
+      "steps": 2,
+      "loras": [
+        {
+          "name": "ideogram-4.6\\technical\\Ideogram46_dev_DMD2_2steps_comfy.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "303",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "311",
+          "field": "enabled",
+          "value": false
+        },
+        {
+          "node": "217",
+          "field": "chunk_ffn",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "agile-3s",
+      "label": "Ágil · 3s",
+      "short_label": "3s",
+      "steps": 3,
+      "loras": [
+        {
+          "name": "ideogram-4.6\\technical\\ideogram46_3steps_edmd_ladd_rank_64_lora_comfyui.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "303",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "311",
+          "field": "enabled",
+          "value": false
+        },
+        {
+          "node": "217",
+          "field": "chunk_ffn",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "fast-4s",
+      "label": "Rápido · 4s",
+      "short_label": "4s",
+      "steps": 4,
+      "loras": [
+        {
+          "name": "ideogram-4.6\\technical\\ideogram_4.6_yebisu_turbo_4step_lora.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "303",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "311",
+          "field": "enabled",
+          "value": false
+        },
+        {
+          "node": "217",
+          "field": "chunk_ffn",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "balanced-6s",
+      "label": "Equilibrado · 6s",
+      "short_label": "6s",
+      "steps": 6,
+      "loras": [
+        {
+          "name": "ideogram-4.6\\technical\\ideogram_4.6_yebisu_turbo_6step_lora.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "303",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "311",
+          "field": "enabled",
+          "value": false
+        },
+        {
+          "node": "217",
+          "field": "chunk_ffn",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "quality-12s",
+      "label": "Qualidade + Spectrum · 12s",
+      "short_label": "12s",
+      "steps": 12,
+      "default": true,
+      "overrides": [
+        {
+          "node": "303",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "311",
+          "field": "enabled",
+          "value": true
+        },
+        {
+          "node": "217",
+          "field": "chunk_ffn",
+          "value": true
+        }
+      ]
+    }
+  ]
+}

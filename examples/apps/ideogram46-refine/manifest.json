@@ -1,0 +1,368 @@
+{
+  "id": "ideogram46-refine",
+  "name": "Ideogram 4.6 Refine",
+  "short_name": "Ideogram Refine",
+  "model_family": "ideogram46-refine",
+  "family_label": "Ideogram Refine",
+  "variant_label": "1× · HQ / RSTRX",
+  "variant_order": 0,
+  "description": "Refino 1× na resolução original com Ideogram 4.6 (LoRA HighQuality ou RSTRX Restore), corrigindo defeitos e restaurando definição.",
+  "group": "image-upscale",
+  "zone": "rail",
+  "source_workflow": "Finais/Ideogram 4.6 Refine - HighQuality.json",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "4f8bbffef0e63b8880aaf03e8a89cf2e4af99f1d96256edf12c95a8dad4303f2",
+  "server_entry": "server.ts",
+  "output_kind": "image",
+  "output_nodes": [
+    "309"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "mention_format": {
+    "image": "image {n}"
+  },
+  "refine_system_prompt": "Refine the user's image enhancement or defect-fix note into a concise English instruction for Ideogram 4.6 1x Refine. Describe what details, textures, or defects to restore or fix while keeping composition, framing, lighting, and identity from image 1 unchanged. Return only the prompt.",
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "212",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "217",
+        "input": "model"
+      }
+    ],
+    "base_model_hint": "ideogram"
+  },
+  "modules": [
+    {
+      "id": "upscale_image",
+      "kind": "upscale_image",
+      "label": "Imagem base"
+    },
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Prompt (opcional)"
+    },
+    {
+      "id": "lora_stack",
+      "kind": "lora_stack",
+      "label": "LoRAs"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "compare_view",
+      "kind": "compare_view",
+      "label": "Comparar"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Refino"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Instrução opcional",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": false
+    },
+    {
+      "key": "loras",
+      "module": "lora_stack",
+      "type": "loras",
+      "label": "LoRAs extras",
+      "section": "composer",
+      "default": []
+    },
+    {
+      "key": "refine_lora",
+      "module": "model",
+      "type": "select",
+      "label": "LoRA de Refino",
+      "section": "params",
+      "default": "hq",
+      "options": [
+        {
+          "value": "hq",
+          "label": "HighQuality"
+        },
+        {
+          "value": "rstrx",
+          "label": "RSTRX"
+        },
+        {
+          "value": "none",
+          "label": "Puro"
+        }
+      ]
+    },
+    {
+      "key": "hq_strength",
+      "module": "model",
+      "type": "number",
+      "label": "Força do Refino",
+      "section": "params",
+      "default": 0.9,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 12,
+      "min": 2,
+      "max": 32,
+      "step": 1
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "sampler_name",
+      "module": "sampling",
+      "type": "select",
+      "label": "Sampler",
+      "section": "advanced",
+      "default": "euler",
+      "options": [
+        {
+          "value": "euler",
+          "label": "euler"
+        },
+        {
+          "value": "euler_ancestral",
+          "label": "euler_a"
+        },
+        {
+          "value": "heun",
+          "label": "heun"
+        },
+        {
+          "value": "dpm_2",
+          "label": "dpm_2"
+        },
+        {
+          "value": "lcm",
+          "label": "lcm"
+        }
+      ]
+    },
+    {
+      "key": "snapback",
+      "module": "model",
+      "type": "boolean",
+      "label": "Snapback",
+      "section": "advanced",
+      "default": false
+    },
+    {
+      "key": "snapback_feather",
+      "module": "model",
+      "type": "integer",
+      "label": "Suavidade Snapback",
+      "section": "advanced",
+      "default": 60,
+      "min": 0,
+      "max": 256,
+      "step": 4
+    },
+    {
+      "key": "spectrum",
+      "module": "model",
+      "type": "boolean",
+      "label": "Spectrum",
+      "section": "advanced",
+      "default": true
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 4,
+      "step": 1
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "11",
+      "field": "text",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "hq_strength",
+      "node": "212",
+      "field": "stack_json",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "steps",
+      "node": "304",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "sampler_name",
+      "node": "303",
+      "field": "sampler_name",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "seed",
+      "node": "301",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    },
+    {
+      "param": "snapback",
+      "node": "308",
+      "field": "enable",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "snapback_feather",
+      "node": "308",
+      "field": "feather",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "spectrum",
+      "node": "311",
+      "field": "enabled",
+      "expected_type": "BOOLEAN"
+    }
+  ],
+  "model_assets": [
+    {
+      "node": "201",
+      "field": "unet_name"
+    },
+    {
+      "node": "203",
+      "field": "clip_name"
+    },
+    {
+      "node": "204",
+      "field": "vae_name"
+    },
+    {
+      "node": "212",
+      "field": "stack_json"
+    }
+  ],
+  "speed_profiles": [
+    {
+      "id": "agile-3s",
+      "label": "Ágil · 3s",
+      "short_label": "3s",
+      "steps": 3,
+      "loras": [
+        {
+          "name": "ideogram-4.6\\technical\\ideogram46_3steps_edmd_ladd_rank_64_lora_comfyui.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "303",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "311",
+          "field": "enabled",
+          "value": false
+        },
+        {
+          "node": "217",
+          "field": "chunk_ffn",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "balanced-6s",
+      "label": "Equilibrado · 6s",
+      "short_label": "6s",
+      "steps": 6,
+      "loras": [
+        {
+          "name": "ideogram-4.6\\technical\\ideogram_4.6_yebisu_turbo_6step_lora.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "303",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "311",
+          "field": "enabled",
+          "value": false
+        },
+        {
+          "node": "217",
+          "field": "chunk_ffn",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "quality-12s",
+      "label": "Qualidade + Spectrum · 12s",
+      "short_label": "12s",
+      "steps": 12,
+      "default": true,
+      "overrides": [
+        {
+          "node": "303",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "311",
+          "field": "enabled",
+          "value": true
+        },
+        {
+          "node": "217",
+          "field": "chunk_ffn",
+          "value": true
+        }
+      ]
+    }
+  ]
+}

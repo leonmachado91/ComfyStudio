@@ -1,0 +1,370 @@
+{
+  "id": "krea2-create",
+  "name": "Krea2 Create",
+  "short_name": "Krea2",
+  "model_family": "krea2",
+  "family_label": "Krea2",
+  "variant_label": "Turbo INT8",
+  "variant_order": 0,
+  "description": "Geração rápida de imagem em 4 passos com atenção Comfy Kitchen e LoRAs opcionais.",
+  "group": "image-gen",
+  "zone": "rail",
+  "source_workflow": "Finais/Krea2 Create V3.json",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "2f18bdc03cfb78626755351bb0185b272ceaa24e24506e723be3cb8c2b9532d8",
+  "output_kind": "image",
+  "output_nodes": [
+    "3362"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "refine_system_prompt": "Refine the user idea into one cohesive, vivid English image generation prompt suitable for Krea 2 Turbo. Describe subject, pose, composition, environment, lighting, lens/medium and texture directly. Return only the refined prompt text, no quotes or explanations.",
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "40",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "269",
+        "input": "model"
+      }
+    ],
+    "base_model_hint": "krea2"
+  },
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Prompt"
+    },
+    {
+      "id": "lora_stack",
+      "kind": "lora_stack",
+      "label": "LoRAs"
+    },
+    {
+      "id": "dimensions",
+      "kind": "dimensions",
+      "label": "Dimensões"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Avançado"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": true
+    },
+    {
+      "key": "loras",
+      "module": "lora_stack",
+      "type": "loras",
+      "label": "LoRAs",
+      "section": "composer",
+      "default": []
+    },
+    {
+      "key": "aspect_ratio",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Proporção",
+      "section": "params",
+      "default": "2:3 (Portrait Photo)",
+      "draft_key": "aspect_ratio",
+      "options": [
+        {
+          "value": "1:1 (Square)",
+          "label": "1:1",
+          "icon": "square"
+        },
+        {
+          "value": "2:3 (Portrait Photo)",
+          "label": "2:3",
+          "icon": "portrait"
+        },
+        {
+          "value": "3:2 (Photo)",
+          "label": "3:2",
+          "icon": "landscape"
+        },
+        {
+          "value": "3:4 (Portrait Standard)",
+          "label": "3:4",
+          "icon": "portrait"
+        },
+        {
+          "value": "4:3 (Standard)",
+          "label": "4:3",
+          "icon": "landscape"
+        },
+        {
+          "value": "9:16 (Portrait Widescreen)",
+          "label": "9:16",
+          "icon": "tall"
+        },
+        {
+          "value": "16:9 (Widescreen)",
+          "label": "16:9",
+          "icon": "wide"
+        },
+        {
+          "value": "21:9 (Ultrawide)",
+          "label": "21:9",
+          "icon": "ultrawide"
+        }
+      ]
+    },
+    {
+      "key": "megapixels",
+      "module": "dimensions",
+      "type": "number",
+      "label": "Megapixels",
+      "section": "params",
+      "default": 1,
+      "min": 0.5,
+      "max": 32,
+      "step": 0.5,
+      "draft_key": "megapixels"
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 4,
+      "min": 1,
+      "max": 20,
+      "step": 1
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "cfg",
+      "module": "sampling",
+      "type": "number",
+      "label": "CFG",
+      "section": "advanced",
+      "default": 1,
+      "min": 1,
+      "max": 8,
+      "step": 0.5
+    },
+    {
+      "key": "spectrum",
+      "module": "model",
+      "type": "boolean",
+      "label": "Spectrum",
+      "section": "advanced",
+      "default": false
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "46",
+      "field": "text",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "aspect_ratio",
+      "node": "44",
+      "field": "aspect_ratio",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "megapixels",
+      "node": "44",
+      "field": "megapixels",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "seed",
+      "node": "42",
+      "field": "seed",
+      "expected_type": "INT"
+    },
+    {
+      "param": "steps",
+      "node": "42",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "cfg",
+      "node": "42",
+      "field": "cfg",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "spectrum",
+      "node": "270",
+      "field": "enabled",
+      "expected_type": "BOOLEAN"
+    }
+  ],
+  "model_assets": [
+    {
+      "node": "40",
+      "field": "unet_name"
+    },
+    {
+      "node": "43",
+      "field": "clip_name"
+    },
+    {
+      "node": "41",
+      "field": "vae_name"
+    }
+  ],
+  "speed_profiles": [
+    {
+      "id": "draft-2s",
+      "label": "Rascunho · 2s",
+      "short_label": "2s",
+      "steps": 2,
+      "loras": [
+        {
+          "name": "krea2\\technical\\krea2_turbo_2step_rank_64_lora_comfyui.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "42",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "42",
+          "field": "scheduler",
+          "value": "simple"
+        },
+        {
+          "node": "42",
+          "field": "cfg",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "fast-3s",
+      "label": "Rápido · 3s",
+      "short_label": "3s",
+      "steps": 3,
+      "loras": [
+        {
+          "name": "krea2\\technical\\krea2_turbo_3step_rank_64_lora_comfyui.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "42",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "42",
+          "field": "scheduler",
+          "value": "simple"
+        },
+        {
+          "node": "42",
+          "field": "cfg",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "balanced-4s",
+      "label": "Equilibrado · 4s",
+      "short_label": "4s",
+      "steps": 4,
+      "default": true,
+      "loras": [
+        {
+          "name": "krea2\\technical\\krea2_turbo_4step_rank_64_lora_comfyui.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "42",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "42",
+          "field": "scheduler",
+          "value": "simple"
+        },
+        {
+          "node": "42",
+          "field": "cfg",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "native-8s",
+      "label": "Nativo · 8s",
+      "short_label": "8s",
+      "steps": 8,
+      "overrides": [
+        {
+          "node": "42",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "42",
+          "field": "scheduler",
+          "value": "simple"
+        },
+        {
+          "node": "42",
+          "field": "cfg",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

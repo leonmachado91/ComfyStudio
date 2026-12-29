@@ -1,0 +1,360 @@
+{
+  "id": "qwen21-refine",
+  "name": "Qwen 2.1 Refine",
+  "short_name": "Qwen Refine",
+  "model_family": "qwen21-refine",
+  "family_label": "Qwen Refine",
+  "variant_label": "1× · Fix / Restore / HQ",
+  "variant_order": 0,
+  "description": "Refino 1× na resolução original com Qwen Image 2.1 + Texture-Fix VAE e LoRAs Fix v2.0, Restore ou HighQuality.",
+  "group": "image-upscale",
+  "zone": "rail",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "c4edf15e4f001b5d03e94c7f28e6530a5bd7fe2644eb4483d282c2d8f3ea83bc",
+  "server_entry": "server.ts",
+  "output_kind": "image",
+  "output_nodes": [
+    "18"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "mention_format": {
+    "image": "<image{n}>"
+  },
+  "refine_system_prompt": "Refine the user's image enhancement or defect-fix request into a clear, concise English instruction for Qwen Image 2.1 1x Refine. Focus on cleaning artifacts, fixing structural/anatomical glitches, and restoring crisp natural detail while keeping composition, lighting, colors, and subject identity from <image1> unchanged. Return only the prompt.",
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "3",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "4",
+        "input": "model"
+      }
+    ],
+    "base_model_hint": "qwen-image-2.1"
+  },
+  "modules": [
+    {
+      "id": "upscale_image",
+      "kind": "upscale_image",
+      "label": "Imagem base"
+    },
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Prompt (opcional)"
+    },
+    {
+      "id": "lora_stack",
+      "kind": "lora_stack",
+      "label": "LoRAs"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "compare_view",
+      "kind": "compare_view",
+      "label": "Comparar"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Refino"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Instrução opcional",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": false
+    },
+    {
+      "key": "loras",
+      "module": "lora_stack",
+      "type": "loras",
+      "label": "LoRAs extras",
+      "section": "composer",
+      "default": []
+    },
+    {
+      "key": "refine_lora",
+      "module": "model",
+      "type": "select",
+      "label": "LoRA de Refino",
+      "section": "params",
+      "default": "restore",
+      "options": [
+        {
+          "value": "restore",
+          "label": "Restore"
+        },
+        {
+          "value": "fix2",
+          "label": "Fix v2.0"
+        },
+        {
+          "value": "hq",
+          "label": "HighQuality"
+        },
+        {
+          "value": "none",
+          "label": "Puro"
+        }
+      ]
+    },
+    {
+      "key": "refine_strength",
+      "module": "model",
+      "type": "number",
+      "label": "Força do Refino",
+      "section": "params",
+      "default": 1.0,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 8,
+      "min": 2,
+      "max": 45,
+      "step": 1
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "sampler_name",
+      "module": "sampling",
+      "type": "select",
+      "label": "Sampler",
+      "section": "advanced",
+      "default": "euler",
+      "options": [
+        {
+          "value": "euler",
+          "label": "euler"
+        },
+        {
+          "value": "er_sde",
+          "label": "er_sde"
+        },
+        {
+          "value": "res_multistep",
+          "label": "res_multistep"
+        }
+      ]
+    },
+    {
+      "key": "scheduler",
+      "module": "sampling",
+      "type": "select",
+      "label": "Scheduler",
+      "section": "advanced",
+      "default": "simple",
+      "options": [
+        {
+          "value": "simple",
+          "label": "simple"
+        },
+        {
+          "value": "beta",
+          "label": "beta"
+        }
+      ]
+    },
+    {
+      "key": "vae_name",
+      "module": "model",
+      "type": "select",
+      "label": "VAE",
+      "section": "advanced",
+      "default": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+      "options": [
+        {
+          "value": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+          "label": "Texture-Fix"
+        },
+        {
+          "value": "qwen_image_2.1_vae_bf16.safetensors",
+          "label": "Original"
+        }
+      ]
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 4,
+      "step": 1
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "8",
+      "field": "prompt",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "refine_strength",
+      "node": "3",
+      "field": "stack_json",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "steps",
+      "node": "13",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "sampler_name",
+      "node": "12",
+      "field": "sampler_name",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "scheduler",
+      "node": "13",
+      "field": "scheduler",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "vae_name",
+      "node": "6",
+      "field": "vae_name",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "seed",
+      "node": "11",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    }
+  ],
+  "model_assets": [
+    {
+      "node": "1",
+      "field": "unet_name"
+    },
+    {
+      "node": "3",
+      "field": "stack_json"
+    },
+    {
+      "node": "5",
+      "field": "clip_name"
+    },
+    {
+      "node": "6",
+      "field": "vae_name"
+    }
+  ],
+  "speed_profiles": [
+    {
+      "id": "fast-4s",
+      "label": "Rápido · 4s",
+      "short_label": "4s",
+      "steps": 4,
+      "loras": [
+        {
+          "name": "qwen-image-2.1\\technical\\qwen_image_21_lightning_v2_rl_4steps_lora_rank64.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "1",
+          "field": "unet_name",
+          "value": "qwen_image_2.1_int8_convrot.safetensors"
+        },
+        {
+          "node": "12",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "13",
+          "field": "scheduler",
+          "value": "simple"
+        }
+      ]
+    },
+    {
+      "id": "turbo-8s",
+      "label": "Turbo Padrão · 8s",
+      "short_label": "8s",
+      "steps": 8,
+      "default": true,
+      "overrides": [
+        {
+          "node": "1",
+          "field": "unet_name",
+          "value": "qwen-image-2.1-turbo-int8-convrot.safetensors"
+        },
+        {
+          "node": "12",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "13",
+          "field": "scheduler",
+          "value": "simple"
+        }
+      ]
+    },
+    {
+      "id": "base-20s",
+      "label": "Base Fino · 20s",
+      "short_label": "20s",
+      "steps": 20,
+      "overrides": [
+        {
+          "node": "1",
+          "field": "unet_name",
+          "value": "qwen_image_2.1_int8_convrot.safetensors"
+        },
+        {
+          "node": "12",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "13",
+          "field": "scheduler",
+          "value": "simple"
+        }
+      ]
+    }
+  ]
+}

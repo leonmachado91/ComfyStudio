@@ -1,0 +1,630 @@
+{
+  "id": "p-image-oss-create",
+  "name": "P-Image-OSS (INT8)",
+  "short_name": "P-Image-OSS",
+  "model_family": "p-image-oss",
+  "family_label": "P-Image-OSS",
+  "variant_label": "INT8",
+  "variant_order": 0,
+  "description": "Modelo dedicado oficial P-Image-OSS (Pruna AI) INT8: Nativo 8 passos, Rápido 6 passos (shift 10) ou Rascunho 2 passos (pDMD).",
+  "group": "image-gen",
+  "zone": "rail",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "818d82460ee6ad5db861f4f5ca7725d59e093cdd433ac08ab39578ff74c8b1c3",
+  "output_kind": "image",
+  "output_nodes": [
+    "9"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "mention_format": {
+    "image": "<Picture {n}>",
+    "video": "<Video {n}>",
+    "audio": "<Audio {n}>"
+  },
+  "refine_system_prompt": "Rewrite the user's idea into a clear, grounded, specific English prompt for P-Image-OSS (Pruna AI). Open with one sentence naming the real object/medium (e.g., 'A candid 35mm photograph...', 'A two-color risograph print...'). Describe one scene with viewpoint, main subject in a moment, a few supporting elements, and light source/direction. Quote every visible text string verbatim and end with 'no other text' if text is requested. Keep it focused and avoid hype words (stunning, epic, cinematic, vibrant, hyper-detailed, 8k, masterpiece). When reference images are attached, refer to them as <Picture 1>, <Picture 2>, etc. Return only the prompt.",
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "31",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "23",
+        "input": "model"
+      }
+    ],
+    "base_model_hint": "minimax"
+  },
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Prompt"
+    },
+    {
+      "id": "media_refs",
+      "kind": "media_refs",
+      "label": "Referências",
+      "options": {
+        "max": 8
+      }
+    },
+    {
+      "id": "lora_stack",
+      "kind": "lora_stack",
+      "label": "LoRAs"
+    },
+    {
+      "id": "dimensions",
+      "kind": "dimensions",
+      "label": "Dimensões"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Avançado"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": true
+    },
+    {
+      "key": "media_refs",
+      "module": "media_refs",
+      "type": "media_refs",
+      "label": "Referências",
+      "section": "composer",
+      "default": [],
+      "draft_key": "media_refs"
+    },
+    {
+      "key": "loras",
+      "module": "lora_stack",
+      "type": "loras",
+      "label": "LoRAs",
+      "section": "composer",
+      "default": []
+    },
+    {
+      "key": "aspect_ratio",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Proporção",
+      "section": "params",
+      "default": "4:3 (Standard)",
+      "draft_key": "aspect_ratio",
+      "options": [
+        {
+          "value": "1:1 (Square)",
+          "label": "1:1",
+          "icon": "square"
+        },
+        {
+          "value": "2:3 (Portrait Photo)",
+          "label": "2:3",
+          "icon": "portrait"
+        },
+        {
+          "value": "3:2 (Photo)",
+          "label": "3:2",
+          "icon": "landscape"
+        },
+        {
+          "value": "3:4 (Portrait Standard)",
+          "label": "3:4",
+          "icon": "portrait"
+        },
+        {
+          "value": "4:3 (Standard)",
+          "label": "4:3",
+          "icon": "landscape"
+        },
+        {
+          "value": "9:16 (Portrait Widescreen)",
+          "label": "9:16",
+          "icon": "tall"
+        },
+        {
+          "value": "16:9 (Widescreen)",
+          "label": "16:9",
+          "icon": "wide"
+        },
+        {
+          "value": "21:9 (Ultrawide)",
+          "label": "21:9",
+          "icon": "ultrawide"
+        }
+      ]
+    },
+    {
+      "key": "lock_ref_aspect",
+      "module": "dimensions",
+      "type": "boolean",
+      "label": "Seguir ref 1",
+      "section": "params",
+      "default": false,
+      "draft_key": "lock_ref_aspect"
+    },
+    {
+      "key": "megapixels",
+      "module": "dimensions",
+      "type": "number",
+      "label": "Megapixels",
+      "section": "params",
+      "default": 4.0,
+      "min": 0.5,
+      "max": 32.0,
+      "step": 0.5,
+      "draft_key": "megapixels"
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 8,
+      "min": 2,
+      "max": 24,
+      "step": 1
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "sampler_name",
+      "module": "sampling",
+      "type": "select",
+      "label": "Sampler",
+      "section": "advanced",
+      "default": "euler",
+      "options": [
+        {
+          "value": "euler",
+          "label": "euler"
+        },
+        {
+          "value": "er_sde",
+          "label": "er_sde"
+        }
+      ]
+    },
+    {
+      "key": "shift_video",
+      "module": "sampling",
+      "type": "number",
+      "label": "Shift",
+      "section": "advanced",
+      "default": 1.0,
+      "min": 1.0,
+      "max": 16.0,
+      "step": 0.1
+    },
+    {
+      "key": "manual_sigmas",
+      "module": "sampling",
+      "type": "boolean",
+      "label": "Sigmas nativos (8p)",
+      "section": "advanced",
+      "default": true
+    },
+    {
+      "key": "ref_image_size",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Escala das refs",
+      "section": "advanced",
+      "default": "match",
+      "options": [
+        {
+          "value": "match",
+          "label": "Nativo (match)"
+        },
+        {
+          "value": "1mp",
+          "label": "1 MP"
+        }
+      ]
+    },
+    {
+      "key": "native_vae",
+      "module": "model",
+      "type": "boolean",
+      "label": "VAE P-H3 36L (nativo)",
+      "section": "advanced",
+      "default": false
+    },
+    {
+      "key": "spectrum",
+      "module": "model",
+      "type": "boolean",
+      "label": "Spectrum",
+      "section": "advanced",
+      "default": false
+    },
+    {
+      "key": "speed",
+      "module": "model",
+      "type": "boolean",
+      "label": "SPEED (neural)",
+      "section": "advanced",
+      "default": false
+    },
+    {
+      "key": "use_vsa",
+      "module": "model",
+      "type": "boolean",
+      "label": "VSA (atenção alternativa)",
+      "section": "advanced",
+      "default": false
+    },
+    {
+      "key": "video_budget",
+      "module": "model",
+      "type": "number",
+      "label": "Sparse Kitchen budget",
+      "section": "advanced",
+      "default": 1.0,
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "key": "token_order",
+      "module": "model",
+      "type": "select",
+      "label": "Ordem de tokens",
+      "section": "advanced",
+      "default": "1x8x8",
+      "options": [
+        {
+          "value": "1x8x8",
+          "label": "1x8x8"
+        },
+        {
+          "value": "Raster (stock H3 order)",
+          "label": "Raster"
+        }
+      ]
+    },
+    {
+      "key": "chunk_rows",
+      "module": "model",
+      "type": "select",
+      "label": "MLP Chunk",
+      "section": "advanced",
+      "default": "4096",
+      "options": [
+        {
+          "value": "512",
+          "label": "512"
+        },
+        {
+          "value": "1024",
+          "label": "1024"
+        },
+        {
+          "value": "2048",
+          "label": "2048"
+        },
+        {
+          "value": "4096",
+          "label": "4096"
+        }
+      ]
+    },
+    {
+      "key": "attention_memory",
+      "module": "model",
+      "type": "select",
+      "label": "Memória de atenção",
+      "section": "advanced",
+      "default": "Standard",
+      "options": [
+        {
+          "value": "Standard",
+          "label": "Standard"
+        },
+        {
+          "value": "Lower VRAM (slower)",
+          "label": "Lower VRAM"
+        }
+      ]
+    },
+    {
+      "key": "speed_resolution",
+      "module": "model",
+      "type": "number",
+      "label": "SPEED escala inicial",
+      "section": "advanced",
+      "default": 0.52,
+      "min": 0.25,
+      "max": 0.9,
+      "step": 0.02
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "14",
+      "field": "prompt",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "media_refs",
+      "node": "15",
+      "field": "media_state",
+      "expected_type": "MEDIA_STATE"
+    },
+    {
+      "param": "aspect_ratio",
+      "node": "3456",
+      "field": "aspect_ratio",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "megapixels",
+      "node": "3472",
+      "field": "value",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "steps",
+      "node": "3508",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "sampler_name",
+      "node": "3503",
+      "field": "sampler_name",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "shift_video",
+      "node": "23",
+      "field": "shift_video",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "manual_sigmas",
+      "node": "3509",
+      "field": "boolean",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "ref_image_size",
+      "node": "14",
+      "field": "ref_image_size",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "seed",
+      "node": "3506",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    },
+    {
+      "param": "native_vae",
+      "node": "3302",
+      "field": "switch",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "spectrum",
+      "node": "3119",
+      "field": "enabled",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "speed",
+      "node": "20",
+      "field": "switch",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "use_vsa",
+      "node": "3190",
+      "field": "switch",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "video_budget",
+      "node": "3188",
+      "field": "video_budget",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "token_order",
+      "node": "3188",
+      "field": "video_token_order",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "chunk_rows",
+      "node": "3120",
+      "field": "chunk_rows",
+      "expected_type": "INT"
+    },
+    {
+      "param": "attention_memory",
+      "node": "3120",
+      "field": "kitchen_v_memory_mode",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "speed_resolution",
+      "node": "19",
+      "field": "transition_resolution_1",
+      "expected_type": "FLOAT"
+    }
+  ],
+  "aspect_lock": {
+    "param": "lock_ref_aspect",
+    "requires_media_ref": true,
+    "node": "3468",
+    "field": "boolean",
+    "value": true
+  },
+  "model_assets": [
+    {
+      "node": "31",
+      "field": "unet_name"
+    },
+    {
+      "node": "32",
+      "field": "clip_name"
+    },
+    {
+      "node": "33",
+      "field": "vae_name"
+    },
+    {
+      "node": "3301",
+      "field": "vae_name"
+    }
+  ],
+  "speed_profiles": [
+    {
+      "id": "draft-2s",
+      "label": "Rascunho · 2s",
+      "short_label": "2s",
+      "steps": 2,
+      "loras": [
+        {
+          "name": "minimax-h3\\technical\\minimax_h3_pdmd_2nfe_comfyui.safetensors",
+          "strength_model": 1
+        }
+      ],
+      "overrides": [
+        {
+          "node": "3509",
+          "field": "boolean",
+          "value": false
+        },
+        {
+          "node": "23",
+          "field": "shift_video",
+          "value": 12.0
+        },
+        {
+          "node": "3503",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "19",
+          "field": "transition_goal_1",
+          "value": 1.0
+        },
+        {
+          "node": "19",
+          "field": "transition_goal_4",
+          "value": 2.0
+        }
+      ]
+    },
+    {
+      "id": "fast-6s",
+      "label": "Rápido · 6s",
+      "short_label": "6s",
+      "steps": 6,
+      "overrides": [
+        {
+          "node": "3509",
+          "field": "boolean",
+          "value": false
+        },
+        {
+          "node": "23",
+          "field": "shift_video",
+          "value": 10.0
+        },
+        {
+          "node": "3503",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "19",
+          "field": "transition_goal_1",
+          "value": 4.0
+        },
+        {
+          "node": "19",
+          "field": "transition_goal_4",
+          "value": 6.0
+        }
+      ]
+    },
+    {
+      "id": "native-8s",
+      "label": "Nativo · 8s",
+      "short_label": "8s",
+      "steps": 8,
+      "default": true,
+      "overrides": [
+        {
+          "node": "3509",
+          "field": "boolean",
+          "value": true
+        },
+        {
+          "node": "23",
+          "field": "shift_video",
+          "value": 1.0
+        },
+        {
+          "node": "3503",
+          "field": "sampler_name",
+          "value": "euler"
+        },
+        {
+          "node": "19",
+          "field": "transition_goal_1",
+          "value": 6.0
+        },
+        {
+          "node": "19",
+          "field": "transition_goal_4",
+          "value": 8.0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "id": "img-edit",
+  "name": "Image Edit",
+  "short_name": "Edit",
+  "model_family": "demo-edit",
+  "family_label": "Demo Edit",
+  "variant_label": "Base",
+  "variant_order": 1,
+  "description": "Image edit fixture with latent inpaint mask support.",
+  "group": "image-edit",
+  "zone": "rail",
+  "output_kind": "image",
+  "output_nodes": [
+    "5"
+  ],
+  "refine_multimodal": true,
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt"
+    },
+    {
+      "id": "media_refs",
+      "kind": "media_refs",
+      "options": {
+        "max": 4,
+        "accept": "image/*"
+      }
+    },
+    {
+      "id": "mask_paint",
+      "kind": "mask_paint"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "default": "",
+      "draft_key": "prompt"
+    },
+    {
+      "key": "media_refs",
+      "module": "media_refs",
+      "type": "media_refs",
+      "label": "Refs",
+      "default": [],
+      "draft_key": "media_refs"
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "default": -1,
+      "draft_key": "seed"
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "2",
+      "field": "text",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "media_refs",
+      "node": "1",
+      "field": "image",
+      "expected_type": "MEDIA_STATE"
+    },
+    {
+      "param": "seed",
+      "node": "4",
+      "field": "seed",
+      "expected_type": "INT"
+    }
+  ],
+  "mask_target": {
+    "mode": "latent_inpaint",
+    "image_source": {
+      "node": "1",
+      "output": 0
+    },
+    "vae_source": {
+      "node": "3",
+      "output": 0
+    },
+    "latent_consumer": {
+      "node": "4",
+      "input": "latent_image"
+    }
+  },
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "df3e8831811ca19039d62ba9d42aa9f0291ed787b4cb43e3d41028b94d8eedf8"
+}

@@ -1,0 +1,88 @@
+{
+  "id": "audio-sfx",
+  "name": "Audio SFX",
+  "short_name": "SFX",
+  "model_family": "demo-audio",
+  "family_label": "Demo Audio",
+  "variant_label": "Base",
+  "variant_order": 1,
+  "description": "Audio fixture with SaveAudioAdvanced format switching.",
+  "group": "audio",
+  "zone": "rail",
+  "output_kind": "audio",
+  "output_nodes": [
+    "2"
+  ],
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt"
+    },
+    {
+      "id": "duration",
+      "kind": "duration"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "default": "",
+      "draft_key": "prompt"
+    },
+    {
+      "key": "format",
+      "module": "sampling",
+      "type": "select",
+      "label": "Format",
+      "default": "flac",
+      "options": [
+        "flac",
+        "mp3",
+        "opus"
+      ]
+    },
+    {
+      "key": "quality",
+      "module": "sampling",
+      "type": "select",
+      "label": "Quality",
+      "default": "V0",
+      "options": [
+        "V0",
+        "128k",
+        "320k"
+      ]
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "default": -1,
+      "draft_key": "seed"
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "1",
+      "field": "text",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "format",
+      "node": "2",
+      "field": "format",
+      "expected_type": "COMBO"
+    }
+  ],
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "05a121c47f539199b9b9af82a716b040cafa023f0e238ee878274d1bec3e991b"
+}

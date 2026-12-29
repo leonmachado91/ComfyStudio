@@ -1,0 +1,332 @@
+{
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3611",
+        0
+      ],
+      "filename_prefix": "comfystudio/h3_360_erp_"
+    }
+  },
+  "31": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "minimax_h3_image_pruned_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "32": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "p-h3-image_text_encoder_int8_convrot.safetensors",
+      "type": "minimax",
+      "device": "default"
+    }
+  },
+  "33": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ostris_h3_image_vae_fp16.safetensors"
+    }
+  },
+  "34": {
+    "class_type": "MiniMaxH3ImageConditioning",
+    "inputs": {
+      "clip": [
+        "32",
+        0
+      ],
+      "vae": [
+        "33",
+        0
+      ],
+      "images.image_0": [
+        "3601",
+        0
+      ],
+      "prompt": [
+        "3603",
+        0
+      ],
+      "width": [
+        "3614",
+        1
+      ],
+      "height": [
+        "3615",
+        1
+      ]
+    }
+  },
+  "37": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "3474",
+        0
+      ],
+      "vae": [
+        "33",
+        0
+      ]
+    }
+  },
+  "39": {
+    "class_type": "LeonH3StageCleanup",
+    "inputs": {
+      "anything": [
+        "34",
+        0
+      ],
+      "unload_models": true,
+      "drain_text_encoder_ram": true
+    }
+  },
+  "3458": {
+    "class_type": "MiniMaxH3EasyMediaSplitter",
+    "inputs": {
+      "media_bundle": [
+        "3476",
+        0
+      ],
+      "image_count": 1,
+      "video_count": 0,
+      "audio_count": 0,
+      "empty_output_mode": "Allow empty outputs (None)"
+    }
+  },
+  "3474": {
+    "class_type": "LeonH3StageCleanup",
+    "inputs": {
+      "anything": [
+        "3610",
+        0
+      ],
+      "unload_models": true,
+      "drain_text_encoder_ram": false
+    }
+  },
+  "3476": {
+    "class_type": "MiniMaxH3EasyMediaLoader",
+    "inputs": {
+      "media_state": "{\"images\":[],\"audios\":[],\"videos\":[]}"
+    }
+  },
+  "3484": {
+    "class_type": "ModelAttentionBackend",
+    "inputs": {
+      "model": [
+        "31",
+        0
+      ],
+      "attention": "comfy kitchen attention"
+    }
+  },
+  "3502": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "3605",
+        0
+      ],
+      "conditioning": [
+        "39",
+        0
+      ]
+    }
+  },
+  "3503": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler_ancestral"
+    }
+  },
+  "3506": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 101
+    }
+  },
+  "3507": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "3506",
+        0
+      ],
+      "guider": [
+        "3502",
+        0
+      ],
+      "sampler": [
+        "3503",
+        0
+      ],
+      "sigmas": [
+        "3607",
+        0
+      ],
+      "latent_image": [
+        "34",
+        1
+      ]
+    }
+  },
+  "3601": {
+    "class_type": "H3R360CanvasFromPhoto",
+    "inputs": {
+      "image": [
+        "3458",
+        0
+      ],
+      "width": [
+        "3614",
+        1
+      ],
+      "height": [
+        "3615",
+        1
+      ],
+      "h_fov_deg": 75,
+      "yaw_deg": 0,
+      "pitch_deg": 0
+    }
+  },
+  "3602": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "Fill the green spaces according to the image. Outpaint as a seamless 360 equirectangular panorama (2:1). Keep the horizon level. Match left and right edges."
+    }
+  },
+  "3603": {
+    "class_type": "StringConcatenate",
+    "inputs": {
+      "string_a": [
+        "3602",
+        0
+      ],
+      "string_b": "",
+      "delimiter": " "
+    }
+  },
+  "3605": {
+    "class_type": "LeonLoraGallery",
+    "inputs": {
+      "model": [
+        "3484",
+        0
+      ],
+      "stack_json": "[{\"name\":\"minimax-h3\\\\technical\\\\minimax_h3_image_360_erp_outpaint_lora_v1.safetensors\",\"enabled\":true,\"strength\":1,\"strength_model\":1}]",
+      "apply_mode": "auto"
+    }
+  },
+  "3606": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "3484",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 6,
+      "denoise": 1
+    }
+  },
+  "3607": {
+    "class_type": "SplitSigmas",
+    "inputs": {
+      "sigmas": [
+        "3606",
+        0
+      ],
+      "step": 3
+    }
+  },
+  "3608": {
+    "class_type": "DisableNoise",
+    "inputs": {}
+  },
+  "3609": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "3484",
+        0
+      ],
+      "conditioning": [
+        "39",
+        0
+      ]
+    }
+  },
+  "3610": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "3608",
+        0
+      ],
+      "guider": [
+        "3609",
+        0
+      ],
+      "sampler": [
+        "3503",
+        0
+      ],
+      "sigmas": [
+        "3607",
+        1
+      ],
+      "latent_image": [
+        "3507",
+        0
+      ]
+    }
+  },
+  "3611": {
+    "class_type": "H3R360Harmonize",
+    "inputs": {
+      "pano": [
+        "37",
+        0
+      ],
+      "canvas": [
+        "3601",
+        0
+      ],
+      "known_mask": [
+        "3601",
+        1
+      ],
+      "strength": 0
+    }
+  },
+  "3613": {
+    "class_type": "PrimitiveFloat",
+    "inputs": {
+      "value": 0.95
+    }
+  },
+  "3614": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "max(256, round(sqrt(a * 1048576 / 2) / 32) * 64)",
+      "values.a": [
+        "3613",
+        0
+      ]
+    }
+  },
+  "3615": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "max(128, round(sqrt(a * 1048576 / 2) / 32) * 32)",
+      "values.a": [
+        "3613",
+        0
+      ]
+    }
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "id": "t2i-basic",
+  "name": "T2I Basic",
+  "short_name": "T2I",
+  "model_family": "demo-t2i",
+  "family_label": "Demo T2I",
+  "variant_label": "Base",
+  "variant_order": 1,
+  "description": "Minimal text-to-image fixture.",
+  "group": "image-gen",
+  "zone": "rail",
+  "output_kind": "image",
+  "output_nodes": [
+    "6"
+  ],
+  "refine_multimodal": true,
+  "refine_system_prompt": "Refine the idea into a clear English image prompt.",
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "1",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "4",
+        "input": "model"
+      }
+    ],
+    "base_model_hint": "demo"
+  },
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt"
+    },
+    {
+      "id": "loras",
+      "kind": "lora_stack"
+    },
+    {
+      "id": "dimensions",
+      "kind": "dimensions"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "default": "",
+      "draft_key": "prompt"
+    },
+    {
+      "key": "aspect_ratio",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Aspect",
+      "default": "1:1",
+      "options": [
+        "1:1",
+        "16:9",
+        "9:16"
+      ],
+      "draft_key": "aspect_ratio"
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Steps",
+      "default": 20,
+      "min": 1,
+      "max": 50
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Qty",
+      "default": 1,
+      "min": 1,
+      "max": 4
+    },
+    {
+      "key": "loras",
+      "module": "loras",
+      "type": "loras",
+      "label": "LoRAs",
+      "default": []
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "2",
+      "field": "text",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "steps",
+      "node": "4",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "seed",
+      "node": "4",
+      "field": "seed",
+      "expected_type": "INT"
+    }
+  ],
+  "speed_profiles": [
+    {
+      "id": "fast",
+      "label": "Fast (4 steps)",
+      "short_label": "4s",
+      "steps": 4,
+      "loras": [
+        {
+          "name": "demo/fast_4step.safetensors",
+          "strength_model": 1.0
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "label": "Base (20 steps)",
+      "short_label": "20s",
+      "default": true,
+      "steps": 20
+    }
+  ],
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "7aff7c1ce6f991da6f69a4463c5773aa11af85575cff2f549c4fdd3ed673df39"
+}

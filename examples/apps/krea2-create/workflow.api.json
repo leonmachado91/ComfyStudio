@@ -1,0 +1,108 @@
+{
+  "40": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "43": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_int8_convrot.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "41": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "269": {
+    "class_type": "ModelAttentionBackend",
+    "inputs": {
+      "model": ["40", 0],
+      "attention": "comfy kitchen attention"
+    }
+  },
+  "270": {
+    "class_type": "SpectrumApplyKrea2",
+    "inputs": {
+      "model": ["269", 0],
+      "enabled": false,
+      "blend_weight": 0.5,
+      "residual_gate_enabled": true,
+      "residual_gate_max_ratio": 4,
+      "degree": 1,
+      "ridge_lambda": 0.1,
+      "window_size": 2,
+      "flex_window": 0.75,
+      "warmup_steps": 1,
+      "tail_actual_steps": 1,
+      "max_history": 15,
+      "debug": false,
+      "history_storage": "vram",
+      "bootstrap_first_forecast": true
+    }
+  },
+  "46": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "",
+      "clip": ["43", 0]
+    }
+  },
+  "39": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": ["46", 0]
+    }
+  },
+  "44": {
+    "class_type": "ResolutionSelector",
+    "inputs": {
+      "aspect_ratio": "2:3 (Portrait Photo)",
+      "megapixels": 1,
+      "multiple": 12
+    }
+  },
+  "37": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": ["44", 0],
+      "height": ["44", 1],
+      "batch_size": 1
+    }
+  },
+  "42": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["270", 0],
+      "seed": 0,
+      "steps": 4,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "positive": ["46", 0],
+      "negative": ["39", 0],
+      "latent_image": ["37", 0],
+      "denoise": 1
+    }
+  },
+  "38": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["42", 0],
+      "vae": ["41", 0]
+    }
+  },
+  "3362": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["38", 0],
+      "filename_prefix": "comfystudio/krea2_"
+    }
+  }
+}

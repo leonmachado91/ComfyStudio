@@ -1,0 +1,184 @@
+{
+  "id": "sfx-stable-audio3",
+  "name": "Stable Audio 3 SFX",
+  "short_name": "SFX SA3",
+  "description": "Efeitos sonoros, ambiências e texturas de áudio em FLAC ou WAV com controle de duração.",
+  "group": "audio",
+  "zone": "rail",
+  "source_workflow": "Finais/SFX_Stable_Audio_3_Small.json",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "88c75381d09039eb1d5b61595f36df601df98fa508ba29138ce11fcb79c03d2c",
+  "output_kind": "audio",
+  "output_nodes": [
+    "8"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": false,
+  "refine_system_prompt": "Refine the user's sound idea into a concise English sound-effect prompt for Stable Audio 3. Begin with 'TrackType: SFX.' and describe transients, texture, acoustics, decay, and space. Return only the prompt.",
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Prompt de som"
+    },
+    {
+      "id": "duration",
+      "kind": "duration",
+      "label": "Duração"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Saída de áudio"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": true
+    },
+    {
+      "key": "seconds",
+      "module": "duration",
+      "type": "number",
+      "label": "Duração (s)",
+      "section": "params",
+      "default": 5,
+      "min": 1,
+      "max": 30,
+      "step": 1
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 50,
+      "min": 8,
+      "max": 80,
+      "step": 2
+    },
+    {
+      "key": "cfg",
+      "module": "sampling",
+      "type": "number",
+      "label": "CFG",
+      "section": "params",
+      "default": 7,
+      "min": 1,
+      "max": 14,
+      "step": 0.5
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 4,
+      "step": 1
+    },
+    {
+      "key": "format",
+      "module": "model",
+      "type": "select",
+      "label": "Formato",
+      "section": "params",
+      "default": "flac",
+      "options": [
+        {
+          "value": "flac",
+          "label": "FLAC"
+        },
+        {
+          "value": "mp3",
+          "label": "MP3"
+        },
+        {
+          "value": "opus",
+          "label": "Opus"
+        }
+      ]
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "3",
+      "field": "text",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "seconds",
+      "node": "5",
+      "field": "seconds",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "steps",
+      "node": "6",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "cfg",
+      "node": "6",
+      "field": "cfg",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "seed",
+      "node": "6",
+      "field": "seed",
+      "expected_type": "INT"
+    },
+    {
+      "param": "format",
+      "node": "8",
+      "field": "format",
+      "expected_type": "COMBO"
+    }
+  ],
+  "model_assets": [
+    {
+      "node": "1",
+      "field": "ckpt_name"
+    },
+    {
+      "node": "2",
+      "field": "clip_name"
+    }
+  ],
+  "model_family": "stable-audio-3",
+  "family_label": "Stable Audio 3",
+  "variant_label": "Medium Base",
+  "variant_order": 0
+}

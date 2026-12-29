@@ -1,0 +1,229 @@
+{
+  "id": "h3-360-erp-panorama",
+  "name": "360° ERP Panorama",
+  "short_name": "360° ERP",
+  "description": "Transforma uma foto em panorama equiretangular 360° contínuo (2:1) com H3 e harmonização de borda.",
+  "group": "standalone",
+  "zone": "shelf",
+  "source_workflow": "Finais/Minimax H3 Image - 360 ERP Panorama.json",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "fe850ea7309e38e5a91b8105f28dfddf66be40ddb2ee7101497ea8e6659088a3",
+  "output_kind": "image",
+  "output_nodes": [
+    "9"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "refine_system_prompt": "Describe the full 360-degree environment surrounding the input photo in natural English, including what is behind and to the sides of the camera, matching lighting and horizon. Return only the scene description.",
+  "ui_entry": "ui.tsx",
+  "server_entry": "server.ts",
+  "layout": "workspace",
+  "ext_config": {
+    "projection": "equirectangular",
+    "defaultFov": 75
+  },
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Cena 360°"
+    },
+    {
+      "id": "media_refs",
+      "kind": "media_refs",
+      "label": "Foto base",
+      "options": {
+        "max": 1
+      }
+    },
+    {
+      "id": "dimensions",
+      "kind": "dimensions",
+      "label": "Resolução"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "compare_view",
+      "kind": "compare_view",
+      "label": "Comparar"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Câmera 360°"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Cena 360°",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": true
+    },
+    {
+      "key": "media_refs",
+      "module": "media_refs",
+      "type": "media_refs",
+      "label": "Foto base",
+      "section": "composer",
+      "default": [],
+      "draft_key": "media_refs"
+    },
+    {
+      "key": "megapixels",
+      "module": "dimensions",
+      "type": "number",
+      "label": "Megapixels",
+      "section": "params",
+      "default": 0.95,
+      "min": 0.5,
+      "max": 32,
+      "step": 0.5
+    },
+    {
+      "key": "h_fov_deg",
+      "module": "model",
+      "type": "number",
+      "label": "FOV horizontal (°)",
+      "section": "params",
+      "default": 75,
+      "min": 30,
+      "max": 140,
+      "step": 1
+    },
+    {
+      "key": "yaw_deg",
+      "module": "model",
+      "type": "number",
+      "label": "Yaw (°)",
+      "section": "params",
+      "default": 0,
+      "min": -180,
+      "max": 180,
+      "step": 1
+    },
+    {
+      "key": "pitch_deg",
+      "module": "model",
+      "type": "number",
+      "label": "Pitch (°)",
+      "section": "params",
+      "default": 0,
+      "min": -90,
+      "max": 90,
+      "step": 1
+    },
+    {
+      "key": "harmonize",
+      "module": "model",
+      "type": "number",
+      "label": "Harmonizar borda",
+      "section": "params",
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 4,
+      "step": 1
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "3603",
+      "field": "string_b",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "media_refs",
+      "node": "3476",
+      "field": "media_state",
+      "expected_type": "MEDIA_STATE"
+    },
+    {
+      "param": "megapixels",
+      "node": "3613",
+      "field": "value",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "h_fov_deg",
+      "node": "3601",
+      "field": "h_fov_deg",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "yaw_deg",
+      "node": "3601",
+      "field": "yaw_deg",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "pitch_deg",
+      "node": "3601",
+      "field": "pitch_deg",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "harmonize",
+      "node": "3611",
+      "field": "strength",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "seed",
+      "node": "3506",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    }
+  ],
+  "model_assets": [
+    {
+      "node": "31",
+      "field": "unet_name"
+    },
+    {
+      "node": "32",
+      "field": "clip_name"
+    },
+    {
+      "node": "33",
+      "field": "vae_name"
+    },
+    {
+      "node": "3605",
+      "field": "stack_json"
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "id": "qwen21-upscale",
+  "name": "Qwen 2.1 Upscale",
+  "short_name": "Qwen Upscale",
+  "model_family": "qwen21-upscale",
+  "family_label": "Qwen Upscale",
+  "variant_label": "HighQuality · 8 Steps",
+  "variant_order": 0,
+  "description": "Upscale e restauração HD em 8 passos com Qwen Image 2.1 Turbo + LoRA HighQuality.",
+  "group": "image-upscale",
+  "zone": "rail",
+  "workflow": "workflow.api.json",
+  "server_entry": "server.ts",
+  "output_kind": "image",
+  "output_nodes": [
+    "17"
+  ],
+  "supports_batch_native": false,
+  "modules": [
+    {
+      "id": "upscale_image",
+      "kind": "upscale_image",
+      "label": "Imagem base"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "compare_view",
+      "kind": "compare_view",
+      "label": "Comparar"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Avançado"
+    }
+  ],
+  "params": [
+    {
+      "key": "scale",
+      "module": "model",
+      "type": "select",
+      "label": "Escala",
+      "section": "composer",
+      "default": "2",
+      "options": [
+        {
+          "value": "1.5",
+          "label": "1.5×"
+        },
+        {
+          "value": "2",
+          "label": "2×"
+        },
+        {
+          "value": "3",
+          "label": "3×"
+        },
+        {
+          "value": "4",
+          "label": "4×"
+        }
+      ]
+    },
+    {
+      "key": "hq_strength",
+      "module": "model",
+      "type": "number",
+      "label": "Força HighQuality",
+      "section": "params",
+      "default": 0.9,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 4,
+      "step": 1
+    }
+  ],
+  "bindings": [
+    {
+      "param": "hq_strength",
+      "node": "3",
+      "field": "stack_json",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "seed",
+      "node": "11",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    }
+  ],
+  "model_assets": [
+    {
+      "node": "1",
+      "field": "unet_name"
+    },
+    {
+      "node": "3",
+      "field": "stack_json"
+    },
+    {
+      "node": "5",
+      "field": "clip_name"
+    },
+    {
+      "node": "6",
+      "field": "vae_name"
+    }
+  ],
+  "workflow_sha256": "a3312c165ea8f54aa67fb86e1c2ccc27d870c0f0cdb0344d006b3acd6c8b0cdf",
+  "speed_profiles": [
+    {
+      "id": "native-8s",
+      "label": "Nativo · 8s",
+      "short_label": "8s",
+      "steps": 8,
+      "default": true
+    }
+  ]
+}

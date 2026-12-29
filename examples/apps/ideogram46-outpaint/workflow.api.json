@@ -1,0 +1,256 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "ideogram_4.6_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "ModelAttentionBackend",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "attention": "comfy kitchen attention"
+    }
+  },
+  "3": {
+    "class_type": "LeonLoraGallery",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "stack_json": "[{\"name\":\"ideogram-4.6\\\\technical\\\\ideogram-4.6-dev-outpaint.safetensors\",\"enabled\":true,\"strength\":0.5,\"strength_model\":0.5}]",
+      "apply_mode": "auto"
+    }
+  },
+  "4": {
+    "class_type": "Ideogram4OptimizationsKJ",
+    "inputs": {
+      "model": [
+        "3",
+        0
+      ],
+      "chunk_ffn": true,
+      "ffn_chunks": 2,
+      "ffn_seq_threshold": 1536,
+      "bf16_rope": false
+    }
+  },
+  "5": {
+    "class_type": "SpectrumApplyIdeogram4",
+    "inputs": {
+      "model": [
+        "4",
+        0
+      ],
+      "enabled": false,
+      "blend_weight": 0.5,
+      "degree": 1,
+      "ridge_lambda": 0.1,
+      "window_size": 2,
+      "flex_window": 0.75,
+      "warmup_steps": 3,
+      "tail_actual_steps": 1,
+      "max_history": 8,
+      "debug": false,
+      "history_storage": "system_ram",
+      "bootstrap_first_forecast": false,
+      "max_consecutive_forecasts": 2,
+      "forecast_target": "output"
+    }
+  },
+  "6": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "type": "ideogram4",
+      "device": "default"
+    }
+  },
+  "7": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    }
+  },
+  "8": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    }
+  },
+  "9": {
+    "class_type": "LoadImageMask",
+    "inputs": {
+      "image": "example.png",
+      "channel": "red"
+    }
+  },
+  "11": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "6",
+        0
+      ],
+      "text": "Outpaint the image: replace the solid gray areas with a seamless continuation of the scene, keeping the existing picture unchanged."
+    }
+  },
+  "12": {
+    "class_type": "ReferenceMultiLatent",
+    "inputs": {
+      "positive": [
+        "11",
+        0
+      ],
+      "vae": [
+        "7",
+        0
+      ],
+      "resolution": "keep resolution",
+      "images.image1": [
+        "8",
+        0
+      ]
+    }
+  },
+  "13": {
+    "class_type": "EmptyFlux2LatentImage",
+    "inputs": {
+      "width": 1280,
+      "height": 1024,
+      "batch_size": 1
+    }
+  },
+  "14": {
+    "class_type": "LeonH3StageCleanup",
+    "inputs": {
+      "anything": [
+        "12",
+        0
+      ],
+      "unload_models": true,
+      "drain_text_encoder_ram": true
+    }
+  },
+  "15": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 42
+    }
+  },
+  "16": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "5",
+        0
+      ],
+      "conditioning": [
+        "14",
+        0
+      ]
+    }
+  },
+  "17": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "18": {
+    "class_type": "Ideogram4Scheduler",
+    "inputs": {
+      "steps": 12,
+      "width": 1280,
+      "height": 1024,
+      "mu": 1.25,
+      "std": 2.25,
+      "alpha": 0.25
+    }
+  },
+  "19": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "15",
+        0
+      ],
+      "guider": [
+        "16",
+        0
+      ],
+      "sampler": [
+        "17",
+        0
+      ],
+      "sigmas": [
+        "18",
+        0
+      ],
+      "latent_image": [
+        "13",
+        0
+      ]
+    }
+  },
+  "20": {
+    "class_type": "LeonH3StageCleanup",
+    "inputs": {
+      "anything": [
+        "19",
+        0
+      ],
+      "unload_models": true,
+      "drain_text_encoder_ram": true
+    }
+  },
+  "21": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "20",
+        0
+      ],
+      "vae": [
+        "7",
+        0
+      ]
+    }
+  },
+  "22": {
+    "class_type": "Ideogram46Snapback",
+    "inputs": {
+      "image": [
+        "21",
+        0
+      ],
+      "reference": [
+        "8",
+        0
+      ],
+      "mask": [
+        "9",
+        0
+      ],
+      "change_threshold": 255,
+      "blur": 0,
+      "feather": 24,
+      "shade_match": true
+    }
+  },
+  "23": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "22",
+        0
+      ],
+      "filename_prefix": "comfystudio/ideogram46_outpaint_"
+    }
+  }
+}

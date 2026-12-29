@@ -1,0 +1,277 @@
+{
+  "id": "h3-video-upscale-w4a8",
+  "name": "H3 Video Upscale (W4A8)",
+  "short_name": "H3 Video W4A8",
+  "model_family": "h3-video-upscale",
+  "family_label": "H3 Video",
+  "variant_label": "W4A8",
+  "variant_order": 1,
+  "description": "Upscale generativo a partir de qualquer arquivo de vídeo (W4A8).",
+  "group": "upscale",
+  "zone": "rail",
+  "source_workflow": "Finais/H3 Upscale V2.1 - W4A8.json",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "022d8f16e57062fd1ba028fed6a7d09125acdd4123415f6d303653dd90c2be8b",
+  "output_kind": "video",
+  "output_nodes": [
+    "3353"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "mention_format": {
+    "image": "<Picture {n}>",
+    "video": "<Video {n}>",
+    "audio": "<Audio {n}>"
+  },
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "2712",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "3117",
+        "input": "model"
+      }
+    ],
+    "base_model_hint": "minimax-h3"
+  },
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Prompt de refino (opcional)"
+    },
+    {
+      "id": "media_refs",
+      "kind": "media_refs",
+      "label": "Referências",
+      "options": {
+        "max": 4,
+        "accept": "image/*"
+      }
+    },
+    {
+      "id": "source",
+      "kind": "upscale_video",
+      "label": "Vídeo de origem"
+    },
+    {
+      "id": "controls",
+      "kind": "controls",
+      "label": "Upscale"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt (opcional)",
+      "section": "composer",
+      "default": ""
+    },
+    {
+      "key": "media_refs",
+      "module": "media_refs",
+      "type": "media_refs",
+      "label": "Referências (opcional)",
+      "section": "composer",
+      "default": []
+    },
+    {
+      "key": "scale",
+      "module": "controls",
+      "type": "select",
+      "label": "Escala",
+      "section": "composer",
+      "default": "2",
+      "options": [
+        {
+          "value": "1.5",
+          "label": "1.5×"
+        },
+        {
+          "value": "2",
+          "label": "2×"
+        },
+        {
+          "value": "2.5",
+          "label": "2.5×"
+        },
+        {
+          "value": "3",
+          "label": "3×"
+        }
+      ]
+    },
+    {
+      "key": "denoise",
+      "module": "controls",
+      "type": "number",
+      "label": "Denoise",
+      "section": "composer",
+      "default": 0.15,
+      "min": 0.05,
+      "max": 0.6,
+      "step": 0.01
+    },
+    {
+      "key": "steps",
+      "module": "controls",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 1,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "key": "seed",
+      "module": "controls",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1
+    },
+    {
+      "key": "window_mode",
+      "module": "controls",
+      "type": "select",
+      "label": "Janela temporal",
+      "section": "advanced",
+      "default": "Custom",
+      "options": [
+        {
+          "value": "Custom",
+          "label": "Custom"
+        },
+        {
+          "value": "Auto",
+          "label": "Auto"
+        }
+      ]
+    },
+    {
+      "key": "window_frames",
+      "module": "controls",
+      "type": "integer",
+      "label": "Frames / janela",
+      "section": "advanced",
+      "default": 56,
+      "min": 39,
+      "max": 192,
+      "step": 17
+    },
+    {
+      "key": "overlap_frames",
+      "module": "controls",
+      "type": "integer",
+      "label": "Overlap frames",
+      "section": "advanced",
+      "default": 5,
+      "min": 5,
+      "max": 39,
+      "step": 17
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "2698",
+      "field": "prompt",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "media_refs",
+      "node": "2202",
+      "field": "media_state",
+      "expected_type": "MEDIA_STATE"
+    },
+    {
+      "param": "scale",
+      "node": "2317",
+      "field": "mode.scale",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "denoise",
+      "node": "2314",
+      "field": "denoise",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "steps",
+      "node": "2314",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "seed",
+      "node": "2309",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    },
+    {
+      "param": "window_mode",
+      "node": "3360",
+      "field": "window_mode",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "window_frames",
+      "node": "3360",
+      "field": "window_frames",
+      "expected_type": "INT"
+    },
+    {
+      "param": "overlap_frames",
+      "node": "3360",
+      "field": "overlap_frames",
+      "expected_type": "INT"
+    }
+  ],
+  "model_assets": [
+    {
+      "node": "2705",
+      "field": "unet_name"
+    },
+    {
+      "node": "2702",
+      "field": "clip_name"
+    },
+    {
+      "node": "2703",
+      "field": "vae_name"
+    },
+    {
+      "node": "2704",
+      "field": "vae_name"
+    },
+    {
+      "node": "2317",
+      "field": "model_name"
+    }
+  ],
+  "speed_profiles": [
+    {
+      "id": "native-1s",
+      "label": "Nativo · 1s",
+      "short_label": "1s",
+      "steps": 1,
+      "default": true
+    },
+    {
+      "id": "fast-3s",
+      "label": "Rápido · 3s",
+      "short_label": "3s",
+      "steps": 3,
+      "loras": [
+        {
+          "name": "minimax-h3\\technical\\minimax_h3_taomate_3step_lora_avg_rank_19_bf16.safetensors",
+          "strength_model": 1
+        }
+      ]
+    }
+  ]
+}

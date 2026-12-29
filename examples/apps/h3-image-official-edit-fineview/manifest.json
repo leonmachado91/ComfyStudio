@@ -1,0 +1,463 @@
+{
+  "id": "h3-image-official-edit-fineview",
+  "name": "H3 Image Edit FineView v2 (INT8)",
+  "short_name": "FineView v2",
+  "model_family": "h3-official-edit",
+  "family_label": "H3 Official",
+  "variant_label": "FineView v2",
+  "variant_order": 2,
+  "description": "Edição fiel com FineView v2 INT8 + Ostris VAE (8 passos shift 4.44 ou 6 passos PDD rápido) e inpaint real no latent.",
+  "group": "image-edit",
+  "zone": "rail",
+  "source_workflow": "Finais/Minimax H3 Image - EasyFix.json",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "6a57cb11bf2145bc43667a30aa9c132ef231dbdf72717a27aee105c030b005e6",
+  "output_kind": "image",
+  "output_nodes": [
+    "9"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "mention_format": {
+    "image": "<Picture {n}>",
+    "video": "<Video {n}>",
+    "audio": "<Audio {n}>"
+  },
+  "refine_system_prompt": "Refine the user's editing instruction into a sharp, precise English prompt for MiniMax H3 Image (official). Refer to the base image as <Picture 1> and extra references as <Picture 2>, <Picture 3>, etc. When a mask is provided, focus the described change strictly inside the WHITE masked region while keeping the BLACK region untouched. Return only the refined prompt.",
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "3484",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "4001",
+        "input": "model"
+      }
+    ],
+    "base_model_hint": "minimax"
+  },
+  "modules": [
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Prompt"
+    },
+    {
+      "id": "media_refs",
+      "kind": "media_refs",
+      "label": "Referências",
+      "options": {
+        "max": 4
+      }
+    },
+    {
+      "id": "mask_paint",
+      "kind": "mask_paint",
+      "label": "Máscara"
+    },
+    {
+      "id": "lora_stack",
+      "kind": "lora_stack",
+      "label": "LoRAs"
+    },
+    {
+      "id": "dimensions",
+      "kind": "dimensions",
+      "label": "Dimensões"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "compare_view",
+      "kind": "compare_view",
+      "label": "Comparar"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Avançado"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Prompt",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": true
+    },
+    {
+      "key": "media_refs",
+      "module": "media_refs",
+      "type": "media_refs",
+      "label": "Referências",
+      "section": "composer",
+      "default": [],
+      "draft_key": "media_refs"
+    },
+    {
+      "key": "loras",
+      "module": "lora_stack",
+      "type": "loras",
+      "label": "LoRAs",
+      "section": "composer",
+      "default": []
+    },
+    {
+      "key": "aspect_ratio",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Proporção",
+      "section": "params",
+      "default": "2:3 (Portrait Photo)",
+      "draft_key": "aspect_ratio",
+      "options": [
+        {
+          "value": "1:1 (Square)",
+          "label": "1:1",
+          "icon": "square"
+        },
+        {
+          "value": "2:3 (Portrait Photo)",
+          "label": "2:3",
+          "icon": "portrait"
+        },
+        {
+          "value": "3:2 (Photo)",
+          "label": "3:2",
+          "icon": "landscape"
+        },
+        {
+          "value": "3:4 (Portrait Standard)",
+          "label": "3:4",
+          "icon": "portrait"
+        },
+        {
+          "value": "4:3 (Standard)",
+          "label": "4:3",
+          "icon": "landscape"
+        },
+        {
+          "value": "9:16 (Portrait Widescreen)",
+          "label": "9:16",
+          "icon": "tall"
+        },
+        {
+          "value": "16:9 (Widescreen)",
+          "label": "16:9",
+          "icon": "wide"
+        },
+        {
+          "value": "21:9 (Ultrawide)",
+          "label": "21:9",
+          "icon": "ultrawide"
+        }
+      ]
+    },
+    {
+      "key": "lock_ref_aspect",
+      "module": "dimensions",
+      "type": "boolean",
+      "label": "Seguir ref 1",
+      "section": "params",
+      "default": true,
+      "draft_key": "lock_ref_aspect"
+    },
+    {
+      "key": "megapixels",
+      "module": "dimensions",
+      "type": "number",
+      "label": "Megapixels",
+      "section": "params",
+      "default": 4,
+      "min": 0.5,
+      "max": 32,
+      "step": 0.5,
+      "draft_key": "megapixels"
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 8,
+      "min": 4,
+      "max": 16,
+      "step": 1
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "shift_video",
+      "module": "sampling",
+      "type": "number",
+      "label": "Shift",
+      "section": "advanced",
+      "default": 4.44,
+      "min": 1,
+      "max": 12,
+      "step": 0.01
+    },
+    {
+      "key": "pdd_6_steps",
+      "module": "sampling",
+      "type": "boolean",
+      "label": "Modo rápido 6s PDD",
+      "section": "advanced",
+      "default": false
+    },
+    {
+      "key": "sampler_plan",
+      "module": "sampling",
+      "type": "select",
+      "label": "Re-Noise Plan",
+      "section": "advanced",
+      "default": "RNmid",
+      "options": [
+        {
+          "value": "RNmid",
+          "label": "RNmid"
+        },
+        {
+          "value": "RN34",
+          "label": "RN34"
+        },
+        {
+          "value": "lcm",
+          "label": "lcm"
+        },
+        {
+          "value": "no re-noise",
+          "label": "Sem re-noise"
+        }
+      ]
+    },
+    {
+      "key": "base_max_mp",
+      "module": "dimensions",
+      "type": "select",
+      "label": "Resolução base",
+      "section": "advanced",
+      "default": "0",
+      "options": [
+        {
+          "value": "0",
+          "label": "Orig"
+        },
+        {
+          "value": "1.5",
+          "label": "1.5 MP"
+        },
+        {
+          "value": "2",
+          "label": "2.0 MP"
+        },
+        {
+          "value": "3",
+          "label": "3.0 MP"
+        },
+        {
+          "value": "4",
+          "label": "4.0 MP"
+        }
+      ]
+    },
+    {
+      "key": "mask_expand",
+      "module": "mask_paint",
+      "type": "integer",
+      "label": "Expansão máscara",
+      "section": "advanced",
+      "default": 8,
+      "min": -32,
+      "max": 64,
+      "step": 1
+    },
+    {
+      "key": "mask_blur",
+      "module": "mask_paint",
+      "type": "integer",
+      "label": "Suavidade máscara",
+      "section": "advanced",
+      "default": 12,
+      "min": 0,
+      "max": 64,
+      "step": 1
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "34",
+      "field": "prompt",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "media_refs",
+      "node": "3476",
+      "field": "media_state",
+      "expected_type": "MEDIA_STATE"
+    },
+    {
+      "param": "lock_ref_aspect",
+      "node": "3468",
+      "field": "boolean",
+      "expected_type": "BOOLEAN"
+    },
+    {
+      "param": "aspect_ratio",
+      "node": "3456",
+      "field": "aspect_ratio",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "megapixels",
+      "node": "3472",
+      "field": "value",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "sampler_plan",
+      "node": "3504",
+      "field": "plan",
+      "expected_type": "COMBO"
+    },
+    {
+      "param": "seed",
+      "node": "3506",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    },
+    {
+      "param": "steps",
+      "node": "4002",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "shift_video",
+      "node": "4001",
+      "field": "shift_video",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "pdd_6_steps",
+      "node": "4004",
+      "field": "boolean",
+      "expected_type": "BOOLEAN"
+    }
+  ],
+  "aspect_lock": {
+    "param": "lock_ref_aspect",
+    "requires_media_ref": true,
+    "node": "3468",
+    "field": "boolean",
+    "value": true
+  },
+  "mask_target": {
+    "mode": "latent_inpaint",
+    "image_source": {
+      "node": "3458",
+      "output": 0
+    },
+    "vae_source": {
+      "node": "33",
+      "output": 0
+    },
+    "width_source": {
+      "node": "3468",
+      "output": 0
+    },
+    "height_source": {
+      "node": "3468",
+      "output": 1
+    },
+    "latent_consumer": {
+      "node": "3507",
+      "input": "latent_image"
+    }
+  },
+  "model_assets": [
+    {
+      "node": "31",
+      "field": "unet_name"
+    },
+    {
+      "node": "32",
+      "field": "clip_name"
+    },
+    {
+      "node": "33",
+      "field": "vae_name"
+    }
+  ],
+  "speed_profiles": [
+    {
+      "id": "fast-6s-pdd",
+      "label": "Rápido PDD · 6s",
+      "short_label": "6s PDD",
+      "steps": 6,
+      "overrides": [
+        {
+          "node": "4004",
+          "field": "boolean",
+          "value": true
+        },
+        {
+          "node": "3503",
+          "field": "sampler_name",
+          "value": "euler_ancestral"
+        }
+      ]
+    },
+    {
+      "id": "native-8s",
+      "label": "Nativo · 8s",
+      "short_label": "8s",
+      "steps": 8,
+      "default": true,
+      "overrides": [
+        {
+          "node": "4004",
+          "field": "boolean",
+          "value": false
+        },
+        {
+          "node": "4003",
+          "field": "sampler_name",
+          "value": "euler_ancestral"
+        }
+      ]
+    }
+  ]
+}

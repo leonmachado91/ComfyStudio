@@ -1,0 +1,285 @@
+{
+  "id": "h3-image-official-outpaint-w4a8",
+  "name": "H3 Image Official Outpaint (W4A8)",
+  "short_name": "H3 Outpaint W4A8",
+  "model_family": "h3-image-official-outpaint",
+  "family_label": "H3 Official",
+  "variant_label": "W4A8",
+  "variant_order": 1,
+  "description": "Variante W4A8 de baixa VRAM para outpainting em 6 passos com MiniMax H3 Image + SamplerLCM.",
+  "group": "image-outpaint",
+  "zone": "rail",
+  "workflow": "workflow.api.json",
+  "workflow_sha256": "e79ecaa2ef49dd48e6da6dc5cffee657d1bae9bd666411140353fd47ec68c3ab",
+  "server_entry": "server.ts",
+  "output_kind": "image",
+  "output_nodes": [
+    "16"
+  ],
+  "supports_batch_native": false,
+  "refine_multimodal": true,
+  "mention_format": {
+    "image": "<Picture {n}>",
+    "video": "<Video {n}>",
+    "audio": "<Audio {n}>"
+  },
+  "refine_system_prompt": "Inspect this image padded with solid gray (#808080). Describe only the existing scene visible inside the picture in concise natural English (lighting, setting, subject). Do not include trigger prefixes. Return only the description.",
+  "modules": [
+    {
+      "id": "outpaint_canvas",
+      "kind": "outpaint_canvas",
+      "label": "Canvas de Outpaint",
+      "options": {
+        "preserveResolution": true,
+        "nativeSnapback": false
+      }
+    },
+    {
+      "id": "prompt",
+      "kind": "prompt",
+      "label": "Cena (opcional)"
+    },
+    {
+      "id": "sampling",
+      "kind": "sampling",
+      "label": "Sampling"
+    },
+    {
+      "id": "quantity",
+      "kind": "quantity",
+      "label": "Quantidade"
+    },
+    {
+      "id": "model",
+      "kind": "controls",
+      "label": "Outpaint"
+    }
+  ],
+  "params": [
+    {
+      "key": "prompt",
+      "module": "prompt",
+      "type": "string",
+      "label": "Cena (opcional)",
+      "section": "composer",
+      "default": "",
+      "draft_key": "prompt",
+      "required": false
+    },
+    {
+      "key": "pad_left",
+      "module": "outpaint_canvas",
+      "type": "integer",
+      "label": "Esquerda (px)",
+      "section": "model",
+      "default": 0,
+      "min": 0,
+      "max": 8192,
+      "step": 1
+    },
+    {
+      "key": "pad_right",
+      "module": "outpaint_canvas",
+      "type": "integer",
+      "label": "Direita (px)",
+      "section": "model",
+      "default": 0,
+      "min": 0,
+      "max": 8192,
+      "step": 1
+    },
+    {
+      "key": "pad_top",
+      "module": "outpaint_canvas",
+      "type": "integer",
+      "label": "Topo (px)",
+      "section": "model",
+      "default": 0,
+      "min": 0,
+      "max": 8192,
+      "step": 1
+    },
+    {
+      "key": "pad_bottom",
+      "module": "outpaint_canvas",
+      "type": "integer",
+      "label": "Base (px)",
+      "section": "model",
+      "default": 0,
+      "min": 0,
+      "max": 8192,
+      "step": 1
+    },
+    {
+      "key": "rotate_deg",
+      "module": "outpaint_canvas",
+      "type": "number",
+      "label": "Rotação (°)",
+      "section": "model",
+      "default": 0,
+      "min": -25,
+      "max": 25,
+      "step": 0.5
+    },
+    {
+      "key": "outpaint_max_mp",
+      "module": "model",
+      "type": "number",
+      "label": "Limite de resolução (MP)",
+      "section": "advanced",
+      "default": 4,
+      "min": 0,
+      "max": 32,
+      "step": 0.5
+    },
+    {
+      "key": "outpaint_strength",
+      "module": "model",
+      "type": "number",
+      "label": "Força Outpaint",
+      "section": "params",
+      "default": 1,
+      "min": 0.2,
+      "max": 1.4,
+      "step": 0.05
+    },
+    {
+      "key": "feather",
+      "module": "model",
+      "type": "integer",
+      "label": "Suavizar Borda",
+      "section": "params",
+      "default": 24,
+      "min": 0,
+      "max": 128,
+      "step": 2
+    },
+    {
+      "key": "stitch_original",
+      "module": "model",
+      "type": "boolean",
+      "label": "Preservar Original",
+      "section": "advanced",
+      "default": true
+    },
+    {
+      "key": "tone_match",
+      "module": "model",
+      "type": "boolean",
+      "label": "Ajustar Tom",
+      "section": "advanced",
+      "default": true
+    },
+    {
+      "key": "steps",
+      "module": "sampling",
+      "type": "integer",
+      "label": "Passos",
+      "section": "params",
+      "default": 6,
+      "min": 4,
+      "max": 12,
+      "step": 1
+    },
+    {
+      "key": "seed",
+      "module": "sampling",
+      "type": "seed",
+      "label": "Seed",
+      "section": "params",
+      "default": -1,
+      "draft_key": "seed"
+    },
+    {
+      "key": "quantity",
+      "module": "quantity",
+      "type": "integer",
+      "label": "Quantidade",
+      "section": "composer",
+      "default": 1,
+      "min": 1,
+      "max": 4,
+      "step": 1
+    }
+  ],
+  "bindings": [
+    {
+      "param": "prompt",
+      "node": "7",
+      "field": "prompt",
+      "expected_type": "STRING"
+    },
+    {
+      "param": "outpaint_strength",
+      "node": "3",
+      "field": "stack_json",
+      "expected_type": "FLOAT"
+    },
+    {
+      "param": "steps",
+      "node": "12",
+      "field": "steps",
+      "expected_type": "INT"
+    },
+    {
+      "param": "seed",
+      "node": "10",
+      "field": "noise_seed",
+      "expected_type": "INT"
+    }
+  ],
+  "model_assets": [
+    {
+      "node": "1",
+      "field": "unet_name"
+    },
+    {
+      "node": "3",
+      "field": "stack_json"
+    },
+    {
+      "node": "4",
+      "field": "clip_name"
+    },
+    {
+      "node": "5",
+      "field": "vae_name"
+    }
+  ],
+  "lora_target": {
+    "mode": "model_only",
+    "model_source_node": "3",
+    "model_source_output": 0,
+    "model_consumers": [
+      {
+        "node": "9",
+        "input": "model"
+      },
+      {
+        "node": "12",
+        "input": "model"
+      }
+    ]
+  },
+  "speed_profiles": [
+    {
+      "id": "fast-4s",
+      "label": "Rápido · 4s",
+      "short_label": "4s",
+      "steps": 4,
+      "loras": [
+        {
+          "name": "minimax-h3\\technical\\minimax_h3_pdmd_4nfe_comfyui_v6.safetensors",
+          "strength_model": 1
+        }
+      ]
+    },
+    {
+      "id": "native-6s",
+      "label": "Nativo · 6s",
+      "short_label": "6s",
+      "steps": 6,
+      "default": true
+    }
+  ]
+}
