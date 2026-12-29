@@ -10,7 +10,7 @@ ComfyStudio is a local-first creative production studio layered over ComfyUI. Co
 
 ## Agnostic App Model
 
-ComfyStudio ships with an empty `apps/` folder. Each user (or AI agent following `docs/AI_AGENT_GUIDE.md`) wraps their own ComfyUI API workflows into independent `apps/<id>/` folders across 8 navigation groups:
+ComfyStudio ships with an empty `apps/` folder. Each user (or AI agent following `AGENTS.md`) wraps their own ComfyUI API workflows into independent `apps/<id>/` folders across 8 navigation groups:
 
 - **Image Gen** (`image-gen`)
 - **Image Edit** (`image-edit`)

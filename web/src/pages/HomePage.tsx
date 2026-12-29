@@ -241,7 +241,7 @@ export function HomePage({
           </div>
           <h2 className="zero-apps-title">Conecte seus próprios workflows do ComfyUI</h2>
           <p className="zero-apps-desc">
-            O ComfyStudio vem limpo e agnóstico. Cada app é uma pasta em <code>apps/&lt;id&gt;/</code> com um <code>manifest.json</code> e um grafo de API (<code>workflow.api.json</code>) gerado a partir do seu ComfyUI — manualmente ou com ajuda de um agente de IA seguindo <code>docs/AI_AGENT_GUIDE.md</code>.
+            O ComfyStudio vem limpo e agnóstico. Cada app é uma pasta em <code>apps/&lt;id&gt;/</code> com um <code>manifest.json</code> e um grafo de API (<code>workflow.api.json</code>) gerado a partir do seu ComfyUI — manualmente ou com ajuda de um agente de IA seguindo <code>AGENTS.md</code>.
           </p>
           <div className="zero-apps-commands">
             <code>npm run new:app -- meu-app --template=basic --group=image-gen</code>

@@ -4,7 +4,7 @@
 
 ComfyUI remains the inference engine. ComfyStudio turns any ComfyUI API workflow into a clean, responsive app with unified prompts, AI refinement, style references, recipes, LoRA management (local, CivitAI, Hugging Face), mask painting, outpainting, upscaling, queue tracking, history, and MCP tooling — **without hardcoding any specific model or workflow into the core**.
 
-> **Zero apps are bundled in `apps/`.** ComfyStudio ships clean and ready for you (or your AI coding agent) to wrap your own workflows into standalone app folders. See `examples/apps/` for 37 real-world reference apps and [`docs/AI_AGENT_GUIDE.md`](docs/AI_AGENT_GUIDE.md) for the canonical AI-agent authoring guide.
+> **Zero apps are bundled in `apps/`.** ComfyStudio ships clean and ready for you (or your AI coding agent) to wrap your own workflows into standalone app folders. See `examples/apps/` for 37 real-world reference apps and [`AGENTS.md`](AGENTS.md) for the canonical AI-agent authoring guide.
 
 ## Key Capabilities
 
@@ -54,7 +54,7 @@ npm run new:app -- my-app --template=basic --group=image-gen --workflow=/path/to
 
 ### Author with an AI Coding Agent
 
-Point your agent at [`docs/AI_AGENT_GUIDE.md`](docs/AI_AGENT_GUIDE.md) together with your exported ComfyUI API workflow JSON (`workflow.api.json`). The guide explains how to prune UI-only nodes, inspect `/object_info`, write a valid `manifest.json` + SHA-256 hash, use `#studio/sdk` for extensions, and verify everything cleanly.
+Point your agent at [`AGENTS.md`](AGENTS.md) together with your exported ComfyUI API workflow JSON (`workflow.api.json`). The guide explains how to prune UI-only nodes, inspect `/object_info`, write a valid `manifest.json` + SHA-256 hash, use `#studio/sdk` for extensions, and verify everything cleanly.
 
 ### Reference Examples (`examples/apps/`)
 
@@ -79,7 +79,7 @@ npm run validate:examples
 
 | Document | Contents |
 | --- | --- |
-| [`docs/AI_AGENT_GUIDE.md`](docs/AI_AGENT_GUIDE.md) | Canonical rules for AI agents building apps or contributing to ComfyStudio |
+| [`AGENTS.md`](AGENTS.md) | Canonical rules for AI agents building apps or contributing to ComfyStudio |
 | [`docs/PRODUCT.md`](docs/PRODUCT.md) | Product vision, navigation model, and UI states |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Visual tokens, palette, typography, and layout contract |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System layers, backend route map, runtime flow, and security model |
