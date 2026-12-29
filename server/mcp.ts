@@ -126,7 +126,14 @@ async function fetchJson<T>(urlPath: string, init?: RequestInit, timeoutMs = 30_
     },
   });
   const text = await res.text();
-  const data = text ? JSON.parse(text) : {};
+  let data: Record<string, unknown> = {};
+  if (text) {
+    try {
+      data = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      throw new Error(`HTTP ${res.status}: non-JSON response: ${text.slice(0, 200)}`);
+    }
+  }
   if (!res.ok) {
     throw new Error((data as { error?: string }).error ?? `HTTP ${res.status}: ${text.slice(0, 200)}`);
   }
@@ -154,6 +161,8 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
         has_upscale_video: a.has_upscale_video,
         has_upscale_latent: a.has_upscale_latent,
         has_upscale_image: a.has_upscale_image,
+        has_outpaint: a.has_outpaint,
+        refine_multimodal: a.refine_multimodal,
         extension: a.extension,
       })),
     };
@@ -182,7 +191,15 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       },
       body: bytes,
     });
-    const data = await res.json();
+    const bodyText = await res.text();
+    let data: Record<string, unknown> = {};
+    if (bodyText) {
+      try {
+        data = JSON.parse(bodyText) as Record<string, unknown>;
+      } catch {
+        throw new Error(`HTTP ${res.status}: non-JSON response: ${bodyText.slice(0, 200)}`);
+      }
+    }
     if (!res.ok) throw new Error((data as { error?: string }).error ?? `HTTP ${res.status}`);
     return data;
   }
@@ -221,11 +238,12 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
     const targetIds = new Set(enq.jobs.map((j) => j.id));
     const deadline = Date.now() + timeoutMs;
     let latestJobs: Array<Record<string, unknown>> = [];
+    let allDone = false;
 
     while (Date.now() < deadline) {
-      const list = await fetchJson<{ jobs: Array<Record<string, unknown>> }>("/api/jobs?limit=60");
+      const list = await fetchJson<{ jobs: Array<Record<string, unknown>> }>("/api/jobs?limit=120");
       latestJobs = list.jobs.filter((j) => targetIds.has(String(j.id)));
-      const allDone =
+      allDone =
         latestJobs.length === targetIds.size &&
         latestJobs.every((j) => ["succeeded", "failed", "cancelled"].includes(String(j.status)));
       if (allDone) break;
@@ -233,8 +251,14 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
     }
 
     const outIds = latestJobs.flatMap((j) => (Array.isArray(j.outputIds) ? j.outputIds.map(String) : []));
-    const outRes = await fetchJson<{ outputs: Array<Record<string, unknown>> }>("/api/outputs?limit=120");
-    const outputs = outRes.outputs.filter((o) => outIds.includes(String(o.id)));
+    const outputs =
+      outIds.length > 0
+        ? (
+            await fetchJson<{ outputs: Array<Record<string, unknown>> }>(
+              `/api/outputs?appId=${encodeURIComponent(appId)}&limit=120`,
+            )
+          ).outputs.filter((o) => outIds.includes(String(o.id)))
+        : [];
     const savedFiles: string[] = [];
 
     if (saveTo && outputs.length > 0) {
@@ -260,6 +284,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
         ...o,
         fullUrl: `${STUDIO_URL}${String(o.url)}`,
       })),
+      ...(allDone ? {} : { timedOut: true }),
       ...(savedFiles.length > 0 ? { savedFiles } : {}),
     };
   }
@@ -279,6 +304,11 @@ rl.on("line", (line) => {
     try {
       req = JSON.parse(trimmed) as JsonRpcRequest;
     } catch {
+      send({
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32700, message: "Parse error" },
+      });
       return;
     }
     if (req.method === "notifications/initialized" || req.id === undefined) return;

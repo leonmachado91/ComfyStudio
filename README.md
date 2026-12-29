@@ -36,6 +36,8 @@ npm start
 
 Open `http://127.0.0.1:3100`. On first launch with an empty `apps/` directory, the Home page shows a welcome guide along with quick access to **Prompts**, **Preset Maker**, **LoRAs**, and **Settings**.
 
+To expose ComfyStudio to an MCP-compatible agent client over stdio, run `npm run mcp` (or point the client at `node /path/to/ComfyStudio/server/mcp.ts` with `COMFYSTUDIO_URL=http://127.0.0.1:3100`). See [`docs/API_AND_MCP.md`](docs/API_AND_MCP.md) for the config snippet and exposed tools.
+
 ## Optional ComfyUI Embedded Plugin
 
 To add a **ComfyStudio** top-bar button, fullscreen overlay `<iframe>`, and automatic server start/stop inside ComfyUI Desktop/Standalone, install the optional plugin in `integrations/ComfyUI-ComfyStudio/`. See [`integrations/ComfyUI-ComfyStudio/README.md`](integrations/ComfyUI-ComfyStudio/README.md).

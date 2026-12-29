@@ -82,7 +82,22 @@ Base URL: `http://127.0.0.1:3100` (configurable via `COMFYSTUDIO_HOST` / `COMFYS
 Run as a stdio MCP server (env: `COMFYSTUDIO_URL`, default `http://127.0.0.1:3100`):
 
 ```bash
-node server/mcp.ts
+npm run mcp
+# or: node server/mcp.ts
 ```
 
-Exposed tools (with HTTP timeouts): `status`, `list_apps`, `get_app`, `upload_media`, `generate`, `list_jobs`, `cancel_job`, `list_outputs`.
+Example MCP client configuration:
+
+```json
+{
+  "mcpServers": {
+    "comfystudio": {
+      "command": "node",
+      "args": ["/path/to/ComfyStudio/server/mcp.ts"],
+      "env": { "COMFYSTUDIO_URL": "http://127.0.0.1:3100" }
+    }
+  }
+}
+```
+
+Exposed tools (with HTTP timeouts): `status`, `list_apps` (includes `has_outpaint` and `refine_multimodal`), `get_app`, `upload_media`, `generate` (sets `timedOut: true` when `timeout_seconds` expires before completion), `list_jobs`, `cancel_job`, `list_outputs`.
